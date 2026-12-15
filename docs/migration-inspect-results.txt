@@ -1,0 +1,25 @@
+(node:882) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Source row counts (sessions deliberately excluded): {
+  teams: 1,
+  users: 0,
+  leads: 0,
+  calls: 0,
+  audits: 0,
+  comments: 0,
+  notifications: 0,
+  events: 0,
+  sales: 0,
+  targets: 0,
+  reminders: 0,
+  transcripts: 0,
+  provider_sync: 0,
+  campaigns: 0,
+  campaign_leads: 0,
+  campaign_calls: 0,
+  procurement: 0,
+  coaching: 0,
+  speaker_reviews: 0,
+  communications: 0,
+  payouts: 0
+}

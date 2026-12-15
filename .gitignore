@@ -1,0 +1,11 @@
+.env
+data/
+node_modules/
+*.db*
+
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.cer

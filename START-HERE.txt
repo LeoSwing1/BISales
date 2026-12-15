@@ -1,0 +1,19 @@
+BI SALES - PHASE 04 SUPABASE UPDATE (0.4.1)
+
+Read SUPABASE-SETUP.txt for your specific Supabase connection details and safe migration steps. Preserve .env and data. Do not start an empty cloud database if you intend to migrate existing records.
+
+BI SALES - PHASE 04 (0.4.0)
+
+WINDOWS CMD UPGRADE
+1. Ctrl+C to stop your old BI Sales server.
+2. Back up the existing .env and the complete data folder.
+3. Extract this ZIP directly into the existing bi-sales folder. Do not delete data or replace .env.
+4. cd /d C:\CURRENT-PROJECTS\bi-sales
+5. npm test
+6. npm start
+7. Open the URL shown in CMD, usually http://localhost:3000. Ctrl+F5.
+   Sidebar should show Phase 04 / v0.4.0.
+
+FIRST INSTALL: Node.js 22.13+ required. copy .env.example .env and edit .env with a unique 12+ character admin password. npm start. Remove bootstrap password after first startup.
+
+NEW: Procurement, Campaigns, Quality coaching, Commissions, and lead Communications. See README for details. All provider integrations are disabled by default. Actual cloud, Exotel and transcription are not live tested. Communications are draft + manually confirmed external send, not automated sending.

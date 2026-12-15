@@ -1,0 +1,2 @@
+Browser smoke (Chromium via test transport): 16 sidebar screens rendered; campaign creation, structured procurement, campaign assignment, manual call, mandatory disposition, HOT pipeline; 390px dashboard width without overflow; no uncaught errors.
+Upgrade smoke: preserved Phase 03 administrator login and lead; Phase 04 schema available.

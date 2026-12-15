@@ -1,0 +1,43 @@
+BI SALES - SUPABASE DATABASE UPDATE (v0.4.1)
+==========================================
+This cumulative upgrade is built on Phase 04. It retains all features and supports the supplied Supabase PostgreSQL project. No actual database password is included.
+
+1. Stop the old server (Ctrl+C). Back up .env and the complete data folder (including any SQLite WAL/SHM files). Extract the master ZIP into the existing BI Sales folder. Do not delete the old database.
+2. Open Windows CMD:
+   cd /d C:\CURRENT-PROJECTS\bi-sales
+   npm install pg@8
+   if not exist .env copy .env.example .env
+   notepad .env
+3. Add or replace the following server-side variables. Do not create duplicate keys.
+
+   BI_DATABASE_MODE=postgres
+   DATABASE_URL=postgresql://postgres.unensemlknyquckagzob:[YOUR-DATABASE-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=verify-full
+   BI_PG_POOL_SIZE=4
+
+   Port 5432 is the recommended session-pooler connection for the persistent Node backend. In Supabase Connect > Session pooler, confirm that the host and username match. The exact transaction-pooler URL you supplied (port 6543) is also accepted by the updated adapter; session settings are scoped to each transaction. Prefer the session pooler for migrations and long-running servers.
+   Replace only the password placeholder with the actual database password. This is not the Supabase account password or API key. If the password contains @ : / ? # % or other reserved URI characters, percent-encode it before pasting. Do not send your password to chat, commit .env or place the URL in frontend code. Keep TLS verification enabled. If certificate verification fails, download the official database certificate from Supabase and set BI_PG_CA_FILE to its local file path, instead of disabling TLS.
+
+4. Run a read-only connection and table-count check:
+   npm run db:check
+   Expect CONNECTED only after successful authentication. If the bi_sales schema does not exist yet, that is normal on a new project. This command does not create tables or users.
+
+5A. EXISTING LOCAL DATA: If data\sales.db contains your previous users, leads or calls, migrate BEFORE npm start. With the old app stopped, preserve the backup and run:
+   npm run migrate:postgres -- data\sales.db --inspect
+   npm run migrate:postgres -- data\sales.db --apply
+   npm run db:check
+   npm start
+   Migration refuses a destination containing BI Sales records. It copies records transactionally, verifies row counts, resets identity sequences and leaves SQLite unchanged. Active sessions are intentionally not copied; sign in again with existing account credentials. Never clear a non-empty target to make migration succeed. Inspect and reconcile first.
+   If your SQLite schema is older than Phase 04, start the upgraded app in local SQLite mode first, stop it, then follow the migration procedure. Do not allow simultaneous writes to the local and cloud copies.
+
+5B. BRAND NEW INSTALLATION: If no records need migrating, configure BI_ADMIN_USERNAME and a unique BI_ADMIN_PASSWORD of 12–128 characters in .env, then run:
+   npm start
+   npm run db:check (from a second CMD)
+   Startup creates the private bi_sales schema, tables, and first administrator. Remove BI_ADMIN_PASSWORD from .env after the first successful startup.
+
+6. Open http://localhost:3000 and sign in. In Settings, Database connection should show PostgreSQL - Connected. In Supabase SQL Editor you can run this read-only verification:
+   SELECT table_name FROM information_schema.tables WHERE table_schema='bi_sales' ORDER BY table_name;
+   Expect 22 tables after initialization. Do not expose bi_sales through the Supabase Data API. The portal talks to Postgres only through its backend.
+
+7. Shared deployment: Supabase hosts the database, not the web application. Keep one persistent Node web server/worker on an HTTPS-enabled host (Docker/VM supported), store secrets in its environment, use HOST=0.0.0.0 and COOKIE_SECURE=true only behind HTTPS. Local SQLite mode remains available for isolated testing, not as an automatic cloud fallback. Vercel serverless deployment is not supported by this persistent-server release without further architectural changes.
+
+Verification in build environment: 30 automated tests passed (24 existing SQLite workflows, 6 new configuration/transaction mock checks). The local migration inspection path was checked. Live Supabase authentication, actual PostgreSQL SQL execution and migration apply remain unverified: the provided URI has a password placeholder and the npm registry is inaccessible here. No remote changes were made. Exotel, AI, and message delivery were not changed or activated.
