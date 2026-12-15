@@ -37,6 +37,7 @@ export function safePgError(error){
  if(code==='28P01'||code==='28000')return 'Authentication failed. Check the database password and pooler username.';
  if(['ENOTFOUND','EAI_AGAIN','ECONNREFUSED','ETIMEDOUT','ENETUNREACH','EHOSTUNREACH'].includes(code))return `Database connection failed (${code}). Check pooler address, network and project status.`;
  if(['SELF_SIGNED_CERT_IN_CHAIN','UNABLE_TO_VERIFY_LEAF_SIGNATURE','UNABLE_TO_GET_ISSUER_CERT_LOCALLY','CERT_HAS_EXPIRED','ERR_TLS_CERT_ALTNAME_INVALID'].includes(code))return 'TLS verification failed. Obtain the official database CA certificate and configure BI_PG_CA_FILE; do not disable verification.';
+ if(code==='42P01'||code==='3F000')return 'BI Sales schema is missing. Run npm run db:init from your local machine before deployment.';
  if(code==='42501')return 'Database permission denied. Use an authorized database role with the necessary BI Sales schema permissions.';
  if(code==='3D000')return 'Database not found. Check the URI database name.';
  // For our local config errors, the message is already safe; never print provider error strings.

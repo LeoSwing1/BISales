@@ -8,11 +8,11 @@ try{
   console.log('CONNECTED:',connectionMode,'| Database:',info.database,'| PostgreSQL:',info.version);
   console.log('Client TLS certificate verification:',config.ssl?'enabled':'disabled (local only)');
   const exists=(await client.query("SELECT to_regnamespace('bi_sales') IS NOT NULL AS present")).rows[0].present;
-  if(!exists){console.log('BI Sales schema does not exist yet. Use migration for existing records, or npm start for a new installation.');return}
+  if(!exists){console.log('BI Sales schema does not exist yet. Use migration for existing records, or npm run db:init for a new installation.');return}
   const counts={};const missing=[];
   for(const t of tables){const found=(await client.query('SELECT to_regclass($1) IS NOT NULL AS present',['bi_sales.'+t])).rows[0].present;if(!found){missing.push(t);continue}counts[t]=(await client.query(`SELECT count(*) AS n FROM bi_sales.${t}`)).rows[0].n}
   console.log('BI Sales table counts (read-only):');console.table(counts);
-  if(missing.length)console.log('Missing tables:',missing.join(', '),'— startup or migration will create them.');
+  if(missing.length)console.log('Missing tables:',missing.join(', '),'— Run npm run db:init or the migration to create them.');
   else console.log('All 22 BI Sales tables are present.');
  });
 }catch(e){console.error('Database check failed:',safePgError(e));process.exitCode=1}

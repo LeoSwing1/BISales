@@ -1,3 +1,7 @@
+# v0.4.2 deployment update
+
+For Vercel and Supabase, follow **VERCEL-SETUP.txt** before the older local setup instructions below. Cloud startup no longer creates an admin or runs migrations. Run `npm run db:init` once locally with a verified database connection.
+
 # Supabase database update — v0.4.1
 
 Start with [SUPABASE-SETUP.txt](SUPABASE-SETUP.txt) for the provided project endpoint, Windows CMD instructions, fresh-install and existing-data migration paths. Both shared-pooler modes are supported at the adapter level using transaction-local schema selection; prefer session mode for this persistent server. The new `npm run db:check` command is read-only. Explicit PostgreSQL mode will stop rather than fall back to local SQLite. Remote TLS always verifies the certificate; optionally set `BI_PG_CA_FILE`. No password is packaged.
