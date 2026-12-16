@@ -28,3 +28,9 @@ CREATE TABLE IF NOT EXISTS speaker_reviews(call_id INTEGER PRIMARY KEY REFERENCE
 CREATE TABLE IF NOT EXISTS communications(id INTEGER PRIMARY KEY,lead_id INTEGER NOT NULL REFERENCES leads(id),actor_id INTEGER NOT NULL REFERENCES users(id),channel TEXT NOT NULL,message TEXT NOT NULL,recipient TEXT NOT NULL,status TEXT NOT NULL,reference TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,confirmed_at TEXT);
 CREATE INDEX IF NOT EXISTS communications_lead ON communications(lead_id,id);
 CREATE TABLE IF NOT EXISTS payouts(sale_id INTEGER PRIMARY KEY REFERENCES sales(id),amount_paise INTEGER NOT NULL,reference TEXT NOT NULL,recorded_by INTEGER NOT NULL REFERENCES users(id),recorded_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS auth_limits(key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, until_ms INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS password_tokens(token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),email TEXT NOT NULL,purpose TEXT NOT NULL,expires INTEGER NOT NULL,used_at TEXT);
+CREATE INDEX IF NOT EXISTS password_tokens_user ON password_tokens(user_id);
+CREATE TABLE IF NOT EXISTS email_outbox(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),recipient TEXT NOT NULL,kind TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'QUEUED',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,provider_id TEXT NOT NULL DEFAULT '',error TEXT NOT NULL DEFAULT '',context TEXT NOT NULL DEFAULT '{}');
+CREATE INDEX IF NOT EXISTS email_outbox_status ON email_outbox(status,created_at);

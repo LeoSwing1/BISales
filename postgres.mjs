@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {X509Certificate} from 'node:crypto';
 
 // Credentials never leave the server. Do not log the connection configuration.
 export function databaseMode(env=process.env){
@@ -26,7 +27,20 @@ export function postgresConfig(env=process.env){
  if(sslmode==='disable'&&!loopback)throw new Error('TLS is mandatory for remote PostgreSQL.');
  const caFile=env.BI_PG_CA_FILE||u.searchParams.get('sslrootcert');
  let ssl=sslmode==='disable'?false:{rejectUnauthorized:true};
- if(ssl&&caFile){try{ssl.ca=readFileSync(caFile,'utf8')}catch{throw new Error('Cannot read PostgreSQL CA certificate. Check BI_PG_CA_FILE.');}}
+ // Cloud deployments can supply the public CA as Base64, independent of file tracing.
+ // Prefer explicit inline trust material to any stale file path; never silently fall back
+ // when the supplied trust material is malformed.
+ if(ssl&&env.BI_PG_CA_BASE64?.trim()){
+  try{
+   const encoded=env.BI_PG_CA_BASE64.replace(/\s/g,'');
+   if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))throw new Error('invalid encoding');
+   const pem=Buffer.from(encoded,'base64').toString('utf8');
+   const certificates=pem.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g)||[];
+   if(!certificates.length||pem.replace(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g,'').trim())throw new Error('invalid certificate');
+   for(const cert of certificates)new X509Certificate(cert);
+   ssl.ca=certificates.join('\n')+'\n';
+  }catch{throw new Error('Invalid PostgreSQL CA certificate. Check BI_PG_CA_BASE64.');}
+ }else if(ssl&&caFile){try{ssl.ca=readFileSync(caFile,'utf8')}catch{throw new Error('Cannot read PostgreSQL CA certificate. Check BI_PG_CA_FILE.');}}
  // Pass discrete properties so pg URI parsing cannot override verified TLS or session settings.
  const config={host:u.hostname==='[::1]'?'::1':u.hostname,port,user,password,database,ssl,connectionTimeoutMillis:10000,application_name:'bi-sales'};
  return {config,connectionMode:u.hostname.endsWith('.pooler.supabase.com')?(port===6543?'supabase-transaction-pooler':'supabase-session-pooler'):'postgresql'};
@@ -36,12 +50,12 @@ export function safePgError(error){
  const code=error?.code;
  if(code==='28P01'||code==='28000')return 'Authentication failed. Check the database password and pooler username.';
  if(['ENOTFOUND','EAI_AGAIN','ECONNREFUSED','ETIMEDOUT','ENETUNREACH','EHOSTUNREACH'].includes(code))return `Database connection failed (${code}). Check pooler address, network and project status.`;
- if(['SELF_SIGNED_CERT_IN_CHAIN','UNABLE_TO_VERIFY_LEAF_SIGNATURE','UNABLE_TO_GET_ISSUER_CERT_LOCALLY','CERT_HAS_EXPIRED','ERR_TLS_CERT_ALTNAME_INVALID'].includes(code))return 'TLS verification failed. Obtain the official database CA certificate and configure BI_PG_CA_FILE; do not disable verification.';
- if(code==='42P01'||code==='3F000')return 'BI Sales schema is missing. Run npm run db:init from your local machine before deployment.';
+ if(['SELF_SIGNED_CERT_IN_CHAIN','UNABLE_TO_VERIFY_LEAF_SIGNATURE','UNABLE_TO_GET_ISSUER_CERT_LOCALLY','CERT_HAS_EXPIRED','ERR_TLS_CERT_ALTNAME_INVALID'].includes(code))return 'TLS verification failed. Obtain the official database CA certificate and configure BI_PG_CA_BASE64 or BI_PG_CA_FILE; do not disable verification.';
+ if(code==='42P01'||code==='3F000'||code==='42703')return 'BI Sales schema is missing or outdated. Run npm run db:migrate (existing database) or npm run db:init (new database) locally.';
  if(code==='42501')return 'Database permission denied. Use an authorized database role with the necessary BI Sales schema permissions.';
  if(code==='3D000')return 'Database not found. Check the URI database name.';
  // For our local config errors, the message is already safe; never print provider error strings.
- if(!code&&error instanceof Error&&/^(BI_DATABASE_MODE|PostgreSQL selected|SQLite mode|Configure DATABASE_URL|Replace the database|Invalid DATABASE_URL|DATABASE_URL must|Invalid URL encoding|Invalid PostgreSQL|Unsupported sslmode|TLS is mandatory|Cannot read PostgreSQL|PostgreSQL driver unavailable)/.test(error.message))return error.message;
+ if(!code&&error instanceof Error&&/^(BI_DATABASE_MODE|PostgreSQL selected|SQLite mode|Configure DATABASE_URL|Replace the database|Invalid DATABASE_URL|DATABASE_URL must|Invalid URL encoding|Invalid PostgreSQL|Unsupported sslmode|TLS is mandatory|Cannot read PostgreSQL|Invalid PostgreSQL CA certificate|PostgreSQL driver unavailable)/.test(error.message))return error.message;
  return `PostgreSQL operation failed${typeof code==='string'&&/^[A-Z0-9_]+$/.test(code)?' ('+code+')':''}. Check the project connection and database logs.`;
 }
 // A transaction pooler may assign a different PostgreSQL server session on every

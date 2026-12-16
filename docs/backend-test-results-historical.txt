@@ -1,0 +1,198 @@
+
+> bi-sales@0.4.1 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# (node:924) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: cloud mode requires a URL and does not silently fall back
+ok 1 - cloud mode requires a URL and does not silently fall back
+  ---
+  duration_ms: 1.118916
+  type: 'test'
+  ...
+# Subtest: pooler URI parsing, encoded password and verified TLS
+ok 2 - pooler URI parsing, encoded password and verified TLS
+  ---
+  duration_ms: 0.647937
+  type: 'test'
+  ...
+# Subtest: reject placeholders and insecure remote TLS, without leaking credentials
+ok 3 - reject placeholders and insecure remote TLS, without leaking credentials
+  ---
+  duration_ms: 0.358871
+  type: 'test'
+  ...
+# Subtest: transaction pooler setup is scoped, committed and released
+ok 4 - transaction pooler setup is scoped, committed and released
+  ---
+  duration_ms: 0.86325
+  type: 'test'
+  ...
+# Subtest: failed queries roll back, release, and keep the original error
+ok 5 - failed queries roll back, release, and keep the original error
+  ---
+  duration_ms: 0.502647
+  type: 'test'
+  ...
+# Subtest: SQLite parameter and tag query translation
+ok 6 - SQLite parameter and tag query translation
+  ---
+  duration_ms: 0.364068
+  type: 'test'
+  ...
+# Subtest: 1. authentication, team accounts, role enforcement
+ok 7 - 1. authentication, team accounts, role enforcement
+  ---
+  duration_ms: 493.840407
+  type: 'test'
+  ...
+# Subtest: 2. lead import, normalized duplicate detection, team isolation
+ok 8 - 2. lead import, normalized duplicate detection, team isolation
+  ---
+  duration_ms: 17.368867
+  type: 'test'
+  ...
+# Subtest: 3. mandatory call lock and eligibility
+ok 9 - 3. mandatory call lock and eligibility
+  ---
+  duration_ms: 16.691661
+  type: 'test'
+  ...
+# Subtest: 4. live notes, details, classification and follow-up
+ok 10 - 4. live notes, details, classification and follow-up
+  ---
+  duration_ms: 11.623264
+  type: 'test'
+  ...
+# Subtest: 5. private recording upload, range playback, cross-team protection
+ok 11 - 5. private recording upload, range playback, cross-team protection
+  ---
+  duration_ms: 7.661694
+  type: 'test'
+  ...
+# Subtest: 6. audit scores, quality tags and mentions
+ok 12 - 6. audit scores, quality tags and mentions
+  ---
+  duration_ms: 13.641295
+  type: 'test'
+  ...
+# Subtest: 7. unsuccessful calls, DNC and sale approval permissions
+ok 13 - 7. unsuccessful calls, DNC and sale approval permissions
+  ---
+  duration_ms: 24.646297
+  type: 'test'
+  ...
+# Subtest: 8. dashboard scope, session revocation and cross-origin protection
+ok 14 - 8. dashboard scope, session revocation and cross-origin protection
+  ---
+  duration_ms: 10.891752
+  type: 'test'
+  ...
+# Subtest: 9. manager and TL scope, assignment and call restrictions
+ok 15 - 9. manager and TL scope, assignment and call restrictions
+  ---
+  duration_ms: 165.594705
+  type: 'test'
+  ...
+# Subtest: 10. bulk allocation is role scoped and protects open calls
+ok 16 - 10. bulk allocation is role scoped and protects open calls
+  ---
+  duration_ms: 21.687249
+  type: 'test'
+  ...
+# Subtest: 11. verified sale, monthly target, commission and CSV reports
+ok 17 - 11. verified sale, monthly target, commission and CSV reports
+  ---
+  duration_ms: 15.935662
+  type: 'test'
+  ...
+# Subtest: 12. reminders are idempotent, scoped and disappear after rescheduling
+ok 18 - 12. reminders are idempotent, scoped and disappear after rescheduling
+  ---
+  duration_ms: 13.487843
+  type: 'test'
+  ...
+# Subtest: 13. transcript requires consent, configured provider and call access
+ok 19 - 13. transcript requires consent, configured provider and call access
+  ---
+  duration_ms: 5.748793
+  type: 'test'
+  ...
+# Subtest: 14. concurrent call attempts cannot open duplicate records
+ok 20 - 14. concurrent call attempts cannot open duplicate records
+  ---
+  duration_ms: 12.395508
+  type: 'test'
+  ...
+# Subtest: 15. operational queue filters by eligibility, stage, schedule and role
+ok 21 - 15. operational queue filters by eligibility, stage, schedule and role
+  ---
+  duration_ms: 23.272657
+  type: 'test'
+  ...
+# Subtest: 16. initial HTML has visible startup content and serves cache-busted assets
+ok 22 - 16. initial HTML has visible startup content and serves cache-busted assets
+  ---
+  duration_ms: 3.155936
+  type: 'test'
+  ...
+# Subtest: 17. structured intake validates evidence, captures services and blocks duplicate data
+ok 23 - 17. structured intake validates evidence, captures services and blocks duplicate data
+  ---
+  duration_ms: 11.240337
+  type: 'test'
+  ...
+# Subtest: 18. campaigns enforce roles, pause dialling and preserve original call script
+ok 24 - 18. campaigns enforce roles, pause dialling and preserve original call script
+  ---
+  duration_ms: 28.259942
+  type: 'test'
+  ...
+# Subtest: 19. critical coaching requires independent reviewer, acknowledgement and closure
+ok 25 - 19. critical coaching requires independent reviewer, acknowledgement and closure
+  ---
+  duration_ms: 11.559188
+  type: 'test'
+  ...
+# Subtest: 20. communications are consented drafts and explicit external-send records only
+ok 26 - 20. communications are consented drafts and explicit external-send records only
+  ---
+  duration_ms: 9.389178
+  type: 'test'
+  ...
+# (node:930) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 21. commission payouts require manager and cannot be recorded twice
+ok 27 - 21. commission payouts require manager and cannot be recorded twice
+  ---
+  duration_ms: 6.711914
+  type: 'test'
+  ...
+# Subtest: 22. speaker review keeps original transcript and prohibits unverified mono identity
+ok 28 - 22. speaker review keeps original transcript and prohibits unverified mono identity
+  ---
+  duration_ms: 9.714968
+  type: 'test'
+  ...
+# Subtest: 23. health endpoint and restricted campaign visibility
+ok 29 - 23. health endpoint and restricted campaign visibility
+  ---
+  duration_ms: 8.668042
+  type: 'test'
+  ...
+# Subtest: 24. structured prospect clearance requires documented supervisor review after intake
+ok 30 - 24. structured prospect clearance requires documented supervisor review after intake
+  ---
+  duration_ms: 9.09887
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1031.258616

@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {Readable} from 'node:stream';import {readJsonBody} from '../request.mjs';
+const headers={'content-type':'application/json'};
+test('Vercel parsed JSON and Node streamed JSON produce identical inputs',async()=>{const data={username:'test',password:'fixture'};for(const body of [data,JSON.stringify(data),Buffer.from(JSON.stringify(data))])assert.deepEqual(await readJsonBody({headers,body}),data);const stream=Readable.from([JSON.stringify(data)]);stream.headers=headers;assert.deepEqual(await readJsonBody(stream),data)});
+test('invalid and oversized parsed JSON are rejected',async()=>{await assert.rejects(()=>readJsonBody({headers,body:[]}),{status:400});await assert.rejects(()=>readJsonBody({headers,body:{x:'long'}},2),{status:413});await assert.rejects(()=>readJsonBody({headers:{},body:{}}),{status:415})});

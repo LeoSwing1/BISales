@@ -8,3 +8,21 @@ test('reject placeholders and insecure remote TLS, without leaking credentials',
 test('transaction pooler setup is scoped, committed and released',async()=>{const seen=[];const client={query:async sql=>{seen.push(sql);return {rows:[{id:1}]}},release:e=>seen.push(e?'bad release':'release')};const pool={connect:async()=>client};await pgTransaction(pool,c=>c.query('SELECT 1'),{lock:true});assert.deepEqual(seen,['BEGIN','SET LOCAL search_path TO bi_sales, pg_catalog','SELECT pg_advisory_xact_lock(782114)','SELECT 1','COMMIT','release']);});
 test('failed queries roll back, release, and keep the original error',async()=>{const seen=[];const error=new Error('test error');const c={query:async s=>{seen.push(s);if(s==='FAIL')throw error},release:()=>seen.push('release')};await assert.rejects(pgTransaction({connect:async()=>c},x=>x.query('FAIL')),e=>e===error);assert.deepEqual(seen,['BEGIN','SET LOCAL search_path TO bi_sales, pg_catalog','FAIL','ROLLBACK','release']);});
 test('SQLite parameter and tag query translation',()=>{assert.equal(postgresSQL('SELECT 1 FROM json_each(l.tags) WHERE lower(value)=lower(?) AND l.name LIKE ?'),'SELECT 1 FROM jsonb_array_elements_text(l.tags::jsonb) WHERE lower(value)=lower($1) AND l.name ILIKE $2');});
+
+import {rootCertificates} from 'node:tls';
+import {X509Certificate} from 'node:crypto';
+const publicCA=rootCertificates[0];
+const encodedCA=Buffer.from(publicCA).toString('base64');
+test('inline CA works without a certificate file and preserves strict TLS',()=>{
+ const {config}=postgresConfig({DATABASE_URL:uri,BI_PG_CA_BASE64:encodedCA,BI_PG_CA_FILE:'/missing/cert.crt'});
+ assert.equal(config.ssl.rejectUnauthorized,true);
+ assert.equal(new X509Certificate(config.ssl.ca).fingerprint256,new X509Certificate(publicCA).fingerprint256);
+});
+test('invalid inline CA fails closed and diagnostics do not expose values',()=>{
+ for(const value of ['not-valid-base64!',Buffer.from('not a certificate').toString('base64')]){
+  assert.throws(()=>postgresConfig({DATABASE_URL:uri,BI_PG_CA_BASE64:value}),e=>safePgError(e)==='Invalid PostgreSQL CA certificate. Check BI_PG_CA_BASE64.');
+ }
+});
+test('legacy missing certificate path still fails closed',()=>{
+ assert.throws(()=>postgresConfig({DATABASE_URL:uri,BI_PG_CA_FILE:'/missing/cert.crt'}),/Cannot read PostgreSQL CA certificate/);
+});
