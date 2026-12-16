@@ -1,6 +1,14 @@
-# BI Sales by Bharat Infotechs — v0.5.1
+# BI Sales by Bharat Infotechs — v0.5.2
 
 Cumulative upgrade from v0.4.4. Standalone web CRM; Vercel serves the UI and Node API, Supabase PostgreSQL stores persistent business data. No OPDesk or Flutter integration. SQLite remains an explicitly selected isolated local test mode; production will refuse to use it. No production secrets are included.
+
+## v0.5.2 — security emails and branding
+
+- Original supplied seal and monogram are included as public WebP assets. A full-page branded splash is present in initial HTML, with a minimum 1.5-second startup presentation and separate sign-in loading state; the login brand animation starts on reveal. Reload fallback is available for network/JavaScript failures. Reduced-motion settings disable animation.
+- Every successful credential sign-in writes a LOGIN_SUCCESS event and queues a LOGIN_SECURITY email to that account's registered address, then attempts Brevo delivery immediately. Page reloads/session checks and failed passwords do not send login emails. Email absence is reported without locking existing accounts out; register each staff member's unique verified/controlled email in Team & users. Provider failure does not block a committed session; uncertain delivery needs review in Email operations. No recipient other than the account owner is emailed for this event.
+- Device category, OS and browser are inferred from the user-agent (not verified device identity). Approximate network city/region/country use Vercel's location headers only in Vercel; unavailable location is explicitly labelled. VPNs and mobile networks may report a different location. No GPS, street address, IP storage in login events, continuous tracking or additional location service is used. Login page discloses the collection. Admin sees organization sign-ins; other roles see only their own. Existing events and email_outbox tables store these records in Supabase. Review retention requirements for these security records before broad rollout.
+- No new environment variables or schema change relative to v0.5.1. If you have already migrated to 28 tables, db:check is sufficient. Otherwise apply the earlier additive migrations. Existing database credentials and user accounts are preserved.
+- 54 automated tests pass on Node 22.16.0; Brevo is mocked. Direct Chromium navigation was blocked by the environment, so browser motion, real Vercel geolocation, Supabase execution and live email delivery need production verification.
 
 ## Upgrade an existing Supabase deployment (Windows CMD)
 
@@ -30,7 +38,7 @@ Vercel project: Other, root `./`, output `public`, Node.js 22.x, npm install, de
 
 ## Verify in production
 
-1. `https://bi-sales.vercel.app/api/health` should return HTTP 200, `{ "ok": true, "version": "0.5.1" }` after migration and administrator provisioning. Verify on the actual deployment, not just a successful build.
+1. `https://bi-sales.vercel.app/api/health` should return HTTP 200, `{ "ok": true, "version": "0.5.2" }` after migration and administrator provisioning. Verify on the actual deployment, not just a successful build.
 2. Sign in with the existing admin account. `/api/me` before login returns 401 by design. If `/api/login` returns 500, check Vercel Runtime Logs for `BI login stage: parse / rate_limit / lookup / session / response` and the sanitized error code. The new parser supports parsed JSON, strings, buffers and streamed request bodies; session writes and attempt limits use the database. This is a targeted compatibility update, not a verified fix for the unknown original production exception.
 3. Team & users → Edit email for your admin account. Use your own verified and controlled address. Do the same for existing employees; avoid assigning a shared mailbox to multiple accounts.
 4. Email operations → Send test to my email. Check actual receipt and then Check delivery. Accepted means provider acceptance only. Delivery status can be refreshed using the stored Brevo message reference. Customer communications has a separate delivery refresh with lead scope permissions.

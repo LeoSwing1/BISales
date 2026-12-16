@@ -1,6 +1,6 @@
-BI Sales v0.5.1 | Vercel configuration
+BI Sales v0.5.2 | Vercel configuration
 Follow README.md, section Production environment. Existing TLS Base64 remains unchanged.
-One additive database migration is REQUIRED before deploying v0.5.1: npm run db:migrate.
+No new migration from v0.5.1 (28 tables). For earlier builds, apply npm run db:migrate.
 Use CRON_SECRET for protected scheduled email batches. Daily default schedule; increase frequency only on supported commercial hosting plan.
 Never add permanent BI_ADMIN_PASSWORD or BI_ADMIN_USERNAME to Vercel.
-Verify /api/health version 0.5.1, login, and actual Brevo receipt after redeploy.
+Verify /api/health version 0.5.2, login, and actual Brevo receipt after redeploy.

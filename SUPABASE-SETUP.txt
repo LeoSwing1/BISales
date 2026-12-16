@@ -1,4 +1,4 @@
-BI Sales v0.5.1 | Supabase
+BI Sales v0.5.2 | Supabase
 For existing Supabase use npm run db:migrate then npm run db:check, with your working local DATABASE_URL and official CA. This is additive, not a reset. Expected 28 tables.
 For first-time setup use db:init with one-time local bootstrap credentials, never on Vercel. See README.md and historical release notes for legacy SQLite migration.
 Production uses PostgreSQL exclusively; no SQLite fallback. Use verified TLS; never disable certificate verification.

@@ -1,3 +1,1 @@
-Server ready
-Mobile width: {'viewport': 390, 'document': 390}
-Browser flow passed; page errors: []
+v0.5.2: Chromium direct navigation was blocked (ERR_BLOCKED_BY_ADMINISTRATOR). Static asset and login HTTP workflow tests passed; browser animation and rendering not verified.
