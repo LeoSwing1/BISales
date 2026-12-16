@@ -1,4 +1,4 @@
-BI SALES v0.5.0 | Upgrade existing Supabase and Vercel project
+BI SALES v0.5.1 | Upgrade existing Supabase and Vercel project
 1. Read README.md (current instructions; older documentation is historical).
 2. Extract into existing project root. Preserve .env, certs, and backups.
 3. npm install

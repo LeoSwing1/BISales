@@ -1,4 +1,4 @@
-# BI Sales by Bharat Infotechs — v0.5.0
+# BI Sales by Bharat Infotechs — v0.5.1
 
 Cumulative upgrade from v0.4.4. Standalone web CRM; Vercel serves the UI and Node API, Supabase PostgreSQL stores persistent business data. No OPDesk or Flutter integration. SQLite remains an explicitly selected isolated local test mode; production will refuse to use it. No production secrets are included.
 
@@ -16,7 +16,7 @@ npm run db:migrate
 npm run db:check
 ```
 
-The first check may report three new tables missing. `db:migrate` is additive and preserves existing users, password hashes and business data. It adds `users.email`, a unique email index, `auth_limits`, `password_tokens`, and `email_outbox`. It does not create/reset an administrator. The final check should show all 25 tables. On a genuinely new database only, run `npm run db:init` with a strong temporary local bootstrap password and remove it afterward. If important legacy SQLite records have not yet been moved to PostgreSQL, use the documented existing migration tooling first; never copy into an already populated destination blindly.
+The first check may report new tables missing. `db:migrate` is additive and preserves existing users, password hashes and business data. It adds `users.email`, a unique email index, `auth_limits`, `password_tokens`, and `email_outbox`, plus `daily_targets`, `recording_drafts`, and `activity_alerts`. It does not create/reset an administrator. The final check should show all 28 tables. On a genuinely new database only, run `npm run db:init` with a strong temporary local bootstrap password and remove it afterward. If important legacy SQLite records have not yet been moved to PostgreSQL, use the documented existing migration tooling first; never copy into an already populated destination blindly.
 
 ## Production environment (Vercel)
 
@@ -30,7 +30,7 @@ Vercel project: Other, root `./`, output `public`, Node.js 22.x, npm install, de
 
 ## Verify in production
 
-1. `https://bi-sales.vercel.app/api/health` should return HTTP 200, `{ "ok": true, "version": "0.5.0" }` after migration and administrator provisioning. Verify on the actual deployment, not just a successful build.
+1. `https://bi-sales.vercel.app/api/health` should return HTTP 200, `{ "ok": true, "version": "0.5.1" }` after migration and administrator provisioning. Verify on the actual deployment, not just a successful build.
 2. Sign in with the existing admin account. `/api/me` before login returns 401 by design. If `/api/login` returns 500, check Vercel Runtime Logs for `BI login stage: parse / rate_limit / lookup / session / response` and the sanitized error code. The new parser supports parsed JSON, strings, buffers and streamed request bodies; session writes and attempt limits use the database. This is a targeted compatibility update, not a verified fix for the unknown original production exception.
 3. Team & users → Edit email for your admin account. Use your own verified and controlled address. Do the same for existing employees; avoid assigning a shared mailbox to multiple accounts.
 4. Email operations → Send test to my email. Check actual receipt and then Check delivery. Accepted means provider acceptance only. Delivery status can be refreshed using the stored Brevo message reference. Customer communications has a separate delivery refresh with lead scope permissions.
@@ -46,3 +46,13 @@ Vercel project: Other, root `./`, output `public`, Node.js 22.x, npm install, de
 ## Source files and tests
 
 `server.mjs`, `database.mjs`, `postgres.mjs`, `request.mjs`, `mail.mjs`, `brevo.mjs`, `operations.mjs`, `public/`, `api/handler.mjs`, `schema.postgres.sql`, `scripts/migrate-schema.mjs`. Run `npm test` (uses temporary isolated SQLite fixtures and mocked Brevo transport, never the production database). See `docs/backend-test-results.txt` for this build. Historical notes in `docs/historical-release-notes.md` are retained for reference only; follow this README for the current upgrade.
+
+## v0.5.1 employee workspace and attention alerts
+- Run `npm run db:migrate` before redeploying; 28 tables expected. No new production environment variables.
+- Associates land in My sales desk; managers can set a daily distinct-connected-customer target (default 30). Only completed connected calls count; attempts and current-day classifications are separate. Number lookup is scoped and duplicate-protected.
+- Browser prompts are replaced by accessible in-portal dialogs. The login uses a temporary BI monogram and CSS animated brand panel; official logo artwork was unavailable in the container.
+- Disposition drafts and customer details save to the database after edits. Check the server-saved indicator; if disconnected, retry rather than assuming unsent edits survived. Classification tags are added automatically. Notes are human-entered.
+- Mobile audio uploads use 384 KiB chunks, up to 12 MiB; authorized recordings and drafts are database-backed. The website cannot record ordinary phone calls automatically or read the phone's call history. Staff must attach a recording made with permission. Playback is private with range support.
+- Enable notifications via the user gesture on My sales desk. While the page is open, it polls portal notifications every 30 seconds. No background Web Push service is included. Email alerts are independent.
+- Scheduled `/api/jobs/email` evaluates the previous IST weekday at the configured 09:00 IST schedule, adds deduplicated attention notices for missing call records, missing data and under-target connections, and queues Brevo emails to the associate and authorized supervisors. Weekend checks are skipped; no leave calendar is integrated, so managers must review approved leave and data gaps before action. Batch processing is limited to 9 emails per run; use Email Operations to process further batches or configure an appropriate more frequent schedule. Live provider delivery is not tested.
+- Test evidence: 51 backend tests pass locally on Node 22; Chromium interface flow against a local test backend via a test transport. Production PostgreSQL/Vercel and live Brevo need verification.

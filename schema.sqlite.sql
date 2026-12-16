@@ -34,3 +34,10 @@ CREATE TABLE IF NOT EXISTS password_tokens(token_hash TEXT PRIMARY KEY,user_id I
 CREATE INDEX IF NOT EXISTS password_tokens_user ON password_tokens(user_id);
 CREATE TABLE IF NOT EXISTS email_outbox(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),recipient TEXT NOT NULL,kind TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'QUEUED',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,provider_id TEXT NOT NULL DEFAULT '',error TEXT NOT NULL DEFAULT '',context TEXT NOT NULL DEFAULT '{}');
 CREATE INDEX IF NOT EXISTS email_outbox_status ON email_outbox(status,created_at);
+
+-- v0.5.1: associate daily goals and server-side mobile recording uploads
+CREATE TABLE IF NOT EXISTS daily_targets(agent_id INTEGER PRIMARY KEY REFERENCES users(id), target INTEGER NOT NULL CHECK(target BETWEEN 1 AND 500), updated_by INTEGER NOT NULL REFERENCES users(id), updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recording_drafts(call_id INTEGER PRIMARY KEY REFERENCES calls(id), upload_id TEXT NOT NULL, name TEXT NOT NULL, media_type TEXT NOT NULL, total INTEGER NOT NULL, data BLOB NOT NULL, received INTEGER NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS daily_call_stats ON calls(agent_id,ended_at);
+
+CREATE TABLE IF NOT EXISTS activity_alerts(agent_id INTEGER NOT NULL REFERENCES users(id), day TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(agent_id,day));

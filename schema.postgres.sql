@@ -59,3 +59,10 @@ DO $$ BEGIN
     REVOKE ALL ON ALL SEQUENCES IN SCHEMA bi_sales FROM authenticated;
   END IF;
 END $$;
+
+-- v0.5.1: associate daily goals and server-side mobile recording uploads
+CREATE TABLE IF NOT EXISTS daily_targets(agent_id INTEGER PRIMARY KEY REFERENCES users(id), target INTEGER NOT NULL CHECK(target BETWEEN 1 AND 500), updated_by INTEGER NOT NULL REFERENCES users(id), updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recording_drafts(call_id INTEGER PRIMARY KEY REFERENCES calls(id), upload_id TEXT NOT NULL, name TEXT NOT NULL, media_type TEXT NOT NULL, total INTEGER NOT NULL, data BYTEA NOT NULL, received INTEGER NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS daily_call_stats ON calls(agent_id,ended_at);
+
+CREATE TABLE IF NOT EXISTS activity_alerts(agent_id INTEGER NOT NULL REFERENCES users(id), day TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(agent_id,day));
