@@ -1,11 +1,13 @@
-BI SALES v0.5.2 | Upgrade existing Supabase and Vercel project
-1. Read README.md (current instructions; older documentation is historical).
-2. Extract into existing project root. Preserve .env, certs, and backups.
-3. npm install
-4. npm test
-5. npm run db:migrate
-6. npm run db:check
-7. Add CRON_SECRET on Vercel if scheduled email is wanted; keep existing database and Brevo variables.
-8. Push source (never .env or data), redeploy, check /api/health and login.
-9. Team & users: register staff email addresses. Email operations: send a test to your registered admin email.
-No production secrets, database dumps, or customer records in this ZIP.
+BI SALES v0.7.0 | Existing Supabase + Vercel upgrade
+1. Back up Supabase; preserve .env, certs and backups. Extract into the existing project root.
+2. npm install
+3. npm test
+4. npm run db:migrate
+5. npm run db:check (39 core tables)
+6. Push reviewed source/lockfile, never credentials or customer records.
+7. Verify /api/health, admin and associate login, direct call workflow.
+8. Install PWA from the native browser prompt. Optional integrations: see README.md.
+Do not run db:init again for an existing account. No new mandatory Vercel variables.
+Flutter source is separate and uncompiled. Full production acceptance remains pending.
+
+For optional push synchronization, reapply scripts/realtime.sql in Supabase SQL Editor after core migration. Existing seven core Vercel variables are unchanged. Verify employee availability, daily submissions and management visibility using separate sessions.

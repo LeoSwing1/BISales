@@ -1,66 +1,129 @@
-# BI Sales by Bharat Infotechs — v0.5.2
+# BI Sales by Bharat Infotechs — v0.7.0 productivity and synchronization master
 
-Cumulative upgrade from v0.4.4. Standalone web CRM; Vercel serves the UI and Node API, Supabase PostgreSQL stores persistent business data. No OPDesk or Flutter integration. SQLite remains an explicitly selected isolated local test mode; production will refuse to use it. No production secrets are included.
+Cumulative update from v0.6.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
 
-## v0.5.2 — security emails and branding
+## Upgrade the current Windows project
 
-- Original supplied seal and monogram are included as public WebP assets. A full-page branded splash is present in initial HTML, with a minimum 1.5-second startup presentation and separate sign-in loading state; the login brand animation starts on reveal. Reload fallback is available for network/JavaScript failures. Reduced-motion settings disable animation.
-- Every successful credential sign-in writes a LOGIN_SUCCESS event and queues a LOGIN_SECURITY email to that account's registered address, then attempts Brevo delivery immediately. Page reloads/session checks and failed passwords do not send login emails. Email absence is reported without locking existing accounts out; register each staff member's unique verified/controlled email in Team & users. Provider failure does not block a committed session; uncertain delivery needs review in Email operations. No recipient other than the account owner is emailed for this event.
-- Device category, OS and browser are inferred from the user-agent (not verified device identity). Approximate network city/region/country use Vercel's location headers only in Vercel; unavailable location is explicitly labelled. VPNs and mobile networks may report a different location. No GPS, street address, IP storage in login events, continuous tracking or additional location service is used. Login page discloses the collection. Admin sees organization sign-ins; other roles see only their own. Existing events and email_outbox tables store these records in Supabase. Review retention requirements for these security records before broad rollout.
-- No new environment variables or schema change relative to v0.5.1. If you have already migrated to 28 tables, db:check is sufficient. Otherwise apply the earlier additive migrations. Existing database credentials and user accounts are preserved.
-- 54 automated tests pass on Node 22.16.0; Brevo is mocked. Direct Chromium navigation was blocked by the environment, so browser motion, real Vercel geolocation, Supabase execution and live email delivery need production verification.
-
-## Upgrade an existing Supabase deployment (Windows CMD)
-
-Back up your Supabase database before applying schema changes. Stop any local BI Sales server. Extract this master ZIP into `C:\CURRENT-PROJECTS\BISales`, retaining `.env`, the downloaded public CA certificate, and any legacy local data/backups. Do not replace your working database URL or delete tables. Do not open the HTML files directly.
+1. Back up your existing Supabase database using an approved secure backup process. Stop the local server. Preserve `.env`, official CA files and data backups. Extract the ZIP contents directly into `C:\CURRENT-PROJECTS\BISales`.
+2. From Windows CMD:
 
 ```cmd
 cd /d C:\CURRENT-PROJECTS\BISales
-if exist server.ts del server.ts
 npm install
 npm test
-npm run db:check
 npm run db:migrate
 npm run db:check
 ```
 
-The first check may report new tables missing. `db:migrate` is additive and preserves existing users, password hashes and business data. It adds `users.email`, a unique email index, `auth_limits`, `password_tokens`, and `email_outbox`, plus `daily_targets`, `recording_drafts`, and `activity_alerts`. It does not create/reset an administrator. The final check should show all 28 tables. On a genuinely new database only, run `npm run db:init` with a strong temporary local bootstrap password and remove it afterward. If important legacy SQLite records have not yet been moved to PostgreSQL, use the documented existing migration tooling first; never copy into an already populated destination blindly.
+The final check should show **All 39 BI Sales tables are present.** Four new additive tables (`work_sessions`, `employee_availability`, `daily_workdays`, `incentive_awards`) and indexes are created. The optional Realtime setup creates a separate 40th table. Do not run `db:init` again for an existing administrator. The existing local `.env` must select PostgreSQL and have a working verified TLS connection before migration. Existing passwords and data are not reset. If a migration fails, do not deploy until fixed. No SQLite fallback in Vercel.
 
-## Production environment (Vercel)
+3. Check `git check-ignore -v .env` and `git status`. Never commit `.env`, API keys, database dumps or recordings. `npm install` generates/updates the lockfile. Push the reviewed source and lockfile:
 
-Keep existing `DATABASE_URL` (Supabase transaction pooler, port 6543, percent-encoded password, `sslmode=verify-full`), `BI_DATABASE_MODE=postgres`, and `BI_PG_CA_BASE64` (official public CA, Config). Keep `BREVO_API_KEY` as Secret, `BREVO_SENDER_EMAIL=infotechsbharat@gmail.com` (verified sender), `BREVO_SENDER_NAME=Bharat Infotechs` (optional default). Rotate previously exposed database and Brevo credentials before production use; do not paste secrets in screenshots or source files.
+```cmd
+git add .
+git status
+git commit -m "BI Sales v0.7.0 - Productivity and live synchronization"
+git push origin main
+```
 
-Add `CRON_SECRET` (Secret, Production) only if enabling scheduled email jobs; generate with `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))" | clip`. The included scheduled job is daily at 03:30 UTC (09:00 IST target, timing is not exact on lower plans). For commercial production, choose an appropriate Vercel plan; a Pro configuration can change the schedule to `*/5 * * * *`. The job processes up to nine queued messages per invocation, in groups of three. Admin can process batches manually. Without a valid secret cron returns 401; immediate recovery and invitations are independent of cron. `BI_PUBLIC_URL` is optional, defaults to `https://bi-sales.vercel.app`; if you use another domain set its exact HTTPS origin. Do not set permanent admin passwords, local Windows certificate paths, HOST/PORT, or unnecessary disabled-provider flags on Vercel. PostgreSQL never falls back to SQLite in production.
+4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.7.0, then test login with admin and associate accounts. Do not add permanent administrator credentials.
 
-If you need the public CA Base64 value: `node -e "process.stdout.write(require('node:fs').readFileSync('certs/prod-ca-2021.crt').toString('base64'))" | clip`. Keep TLS verification enabled.
+## v0.7.0 productivity changes
 
-Vercel project: Other, root `./`, output `public`, Node.js 22.x, npm install, default build, Fluid Compute, `dub1`. Existing `vercel.json` supplies rewrites and function duration. Commit source, not .env, data or credentials. Remove any old `server.ts` entry point before push. Redeploy after changing environment variables.
+- **My Sales Desk:** availability buttons (Available, On break, Busy, Off duty), recent device signals and cross-device open-call change warning. Server state is shared; a form in progress is not overwritten. Reload the sales desk to resume a changed call after reviewing the warning.
+- **My productivity / Team productivity:** date selector, current device signal, daily connected-customer target, completed attempts, documented data events, open calls, daily report status, employee comparison, hourly completion counts, activity timeline, login/logout session history and monthly performance calendar. Managers and TLs can review team records within scope; associates can review only their own. Auditors retain their quality-audit screens and do not receive productivity access.
+- **Daily submission:** notes plus server-calculated counters; a pending call prevents submission. Further calls flag the report for an update. Current default is 30 distinct completed connected customers, not 30 repeated calls. Historical target values are only available after recording began; do not infer missing history.
+- **Incentives:** supervisors with ADMIN/MANAGER role can approve one positive incentive per employee/day, with a reason. Approval is not a payout, and there is no automatic financial award policy. Existing commission and payout modules remain unchanged.
+- **Presence semantics:** browser sends an authenticated heartbeat every 45 seconds when visible. The recent-device count includes valid sessions seen in the preceding 120 seconds. Browser backgrounding or a network issue can remove this signal. Explicit sign-out timestamps are distinguished from expiry/revocation and lack of signal. No keystroke, screen or GPS monitoring; do not equate online time with attendance or working time. Older pre-upgrade sessions are first-observed on heartbeat; historic logins are not backfilled into session spans.
+- **Alerts:** dashboard shows incomplete records over 30 minutes and zero completed calls/data entries; scheduled processing queues deduplicated employee/supervisor emails and portal alerts for overdue records. Prior weekday performance summaries and missing-submission review emails respect approved exceptions. Current cron is still daily, with a nine-email drain limit; backlog is persistent. Use an appropriate commercial Vercel plan and shorter schedules (and monitor queue capacity) for timely operation at scale. Manual admin processing remains available. No automatic disciplinary action.
+- **Sync:** dashboard and desk polling remains eight seconds; productivity overview 12 seconds, safe list refresh and notification count 15 seconds, heartbeat 45 seconds. Optional Realtime adds refresh-only signals for relevant CRM events, previous/new lead owners, reviewers, session changes and notification insert/read updates. Private channel setup and live acceptance remain required. Refreshes preserve forms and filters. Session revocation is recognized on the next authenticated check; individual logout affects only its own session.
+- **Storage:** production data and session records remain server-side in PostgreSQL. No local storage of business records is introduced. Existing PWA and Flutter source are retained; Flutter did not receive a new productivity screen in this block.
 
-## Verify in production
+### Acceptance checklist
+1. Run `npm test` (71 tests); apply the migration and check all 39 core tables before deployment.
+2. On Vercel check `/api/health` reports `0.7.0`. Open admin and associate sessions in separate browser profiles/devices.
+3. Associate sets On break. Supervisor sees the change automatically. Sign in on a second device and verify two recent signals; log out there and verify history, not a guessed logout on the first device.
+4. Complete two connected calls to one customer: daily distinct target increments once; hourly completed attempts count twice. Open a call and try daily submission (blocked), complete it, submit notes, and confirm supervisor detail view and calendar.
+5. Assign or reassign a lead, change a tag and mark notifications read. Verify the other session updates without losing entered form content. Use `scripts/realtime.sql` and the two optional public Realtime variables below for event-driven refresh; fallback polling is not push.
+6. Test Brevo scheduled queue and recipient delivery. Verify an approved absence is not treated as a missed daily target. The dashboard's zero-activity flags require managerial review.
 
-1. `https://bi-sales.vercel.app/api/health` should return HTTP 200, `{ "ok": true, "version": "0.5.2" }` after migration and administrator provisioning. Verify on the actual deployment, not just a successful build.
-2. Sign in with the existing admin account. `/api/me` before login returns 401 by design. If `/api/login` returns 500, check Vercel Runtime Logs for `BI login stage: parse / rate_limit / lookup / session / response` and the sanitized error code. The new parser supports parsed JSON, strings, buffers and streamed request bodies; session writes and attempt limits use the database. This is a targeted compatibility update, not a verified fix for the unknown original production exception.
-3. Team & users → Edit email for your admin account. Use your own verified and controlled address. Do the same for existing employees; avoid assigning a shared mailbox to multiple accounts.
-4. Email operations → Send test to my email. Check actual receipt and then Check delivery. Accepted means provider acceptance only. Delivery status can be refreshed using the stored Brevo message reference. Customer communications has a separate delivery refresh with lead scope permissions.
-5. Create a test associate using the invitation option and a controlled test mailbox. Test setup link, sign in, forgot password, new login, and invalidation of the old link/password. Welcome link expires 24h after generation; recovery link expires 30 minutes after generation. No plaintext password is emailed; a random temporary password hash is stored for invited accounts. Reset tokens are hashed at rest, one-use, and sessions revoked after resetting.
-6. Exercise lead assignment, a manual call and required disposition, audit/coaching, verified sale and commission, payout record. Check Email operations and process the queue. Scheduled reminders and daily summary are batched. Only registered, active staff with email addresses receive these internal notices. The daily summary is organization-wide for Admin/Manager only.
+### Test scope and limitations
+All 71 Node tests passed locally on Node 22.16.0, including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
 
-## Email behavior and limitations
+## What was added and what is still pending
 
-- Welcome/invitation and recovery requests attempt delivery immediately if configured. Account-created notices without invitation, activation/security, allocation, follow-up, audit, coaching, sale, commission, payout and daily summary are queued in PostgreSQL; cron or admin batch dispatches them. No claim of instant scheduled delivery. Delayed follow-ups are revalidated against current owner, due date and contact restrictions before send. Queue claim and deduplication guard concurrent dispatches. Failed/uncertain sends are not automatically resent; review the provider and use a new authorized setup/recovery request where applicable.
-- Internal notifications use branded HTML with links to the portal, not customer transcripts or financial credentials. Customer emails require existing consent and manual confirmation. Manual WhatsApp remains unchanged. Delivery status refresh is manual, not webhook-driven; the provider message ID is recorded and status is updated from matched provider events.
-- Password recovery gives a generic response and uses persistent limits. Existing accounts require an administrator-registered email to recover. Users without email retain their current login. No live credentials were used in the build. No real emails were sent. Live PostgreSQL, Vercel, browser rendering, email acceptance/delivery and concurrent-user load are unverified in this environment. Cloud calling and AI remain disabled unless separately configured; Vercel continuous call processing and large recording transfers remain future work.
+| Area | Implemented in this build | Remaining |
+|---|---|---|
+| 06 Sales desk | Number pad, direct call flow, quick tag catalogue, customer history within call, outcome guidance, server drafts and targets | Device/production browser acceptance; native cellular recording is not automatic |
+| 07 Management | Command centre, pending audits, overdue callbacks, open calls, sales and target metrics; optional scoped private Supabase Broadcast invalidation with polling fallback | Apply optional SQL and verify two live browser sessions, load/fan-out testing |
+| 08 Calling | Existing Exotel adapter, bounded DB-claimed provider job; serverless mono transcription processing; existing consented recording uploads and playback | Provider account, live call, recordings, Hindi/English accuracy; dual-channel FFmpeg requires persistent worker; no live supervisor audio/hold/transfer |
+| 09 Quality | Audit assignment, coaching, scorecards and optional AI-assisted evidence review | Automatic sampling, customizable scorecards, disputes and full provider validation |
+| 10 Alerts | Existing Brevo, approval exceptions, server-backed optional Web Push subscriptions, protected scheduled processing | Browser/device permission and provider testing, faster cron for production, WhatsApp API not added |
+| 11 Revenue | Verified project receipts, duplicate/overpayment protection, balance, handover notes/status | Payment gateway/bank reconciliation, receipt-based commission policy, quotations and statements not completed |
+| 12 UI/PWA | Official brand, purple UI refinements, install button/banner, web manifest, 192/512 icons, service worker, offline error page | Native browser install/device acceptance and complete UI audit |
+| 13 Security | Scope checks, migration indexes, private realtime invalidation, bounded provider queue, push endpoint allowlist, no local business data cache | Independent security review, live PostgreSQL, load/backup restore tests and private object storage for large recordings |
+| 14 Flutter | Native associate companion source under `mobile/` | SDK, platform generation, analyze/build/signing and real device tests; managers remain on web, no APK bundled |
 
-## Source files and tests
+## Install the web app (no Flutter needed)
 
-`server.mjs`, `database.mjs`, `postgres.mjs`, `request.mjs`, `mail.mjs`, `brevo.mjs`, `operations.mjs`, `public/`, `api/handler.mjs`, `schema.postgres.sql`, `scripts/migrate-schema.mjs`. Run `npm test` (uses temporary isolated SQLite fixtures and mocked Brevo transport, never the production database). See `docs/backend-test-results.txt` for this build. Historical notes in `docs/historical-release-notes.md` are retained for reference only; follow this README for the current upgrade.
+Open the deployed HTTPS portal in Chrome or Edge on desktop or Chrome on Android. When supported, the portal shows an Install BI Sales banner. Tap Install, then approve the browser's native prompt. The browser handles installation and creates the app icon; it cannot be installed silently. If the event is unavailable, the install control provides browser-menu instructions. On iOS Safari use Share → Add to Home Screen. This is a PWA, not an APK. The service worker is network-only and does not intentionally cache CRM records, sessions or recordings; it shows an offline reconnect page instead of saving unsent business data locally. Browser/OS may keep ordinary static asset caches. Test the native install prompt on a real browser: headless automated tests only exercised the consent flow with a mock.
 
-## v0.5.1 employee workspace and attention alerts
-- Run `npm run db:migrate` before redeploying; 28 tables expected. No new production environment variables.
-- Associates land in My sales desk; managers can set a daily distinct-connected-customer target (default 30). Only completed connected calls count; attempts and current-day classifications are separate. Number lookup is scoped and duplicate-protected.
-- Browser prompts are replaced by accessible in-portal dialogs. The login uses a temporary BI monogram and CSS animated brand panel; official logo artwork was unavailable in the container.
-- Disposition drafts and customer details save to the database after edits. Check the server-saved indicator; if disconnected, retry rather than assuming unsent edits survived. Classification tags are added automatically. Notes are human-entered.
-- Mobile audio uploads use 384 KiB chunks, up to 12 MiB; authorized recordings and drafts are database-backed. The website cannot record ordinary phone calls automatically or read the phone's call history. Staff must attach a recording made with permission. Playback is private with range support.
-- Enable notifications via the user gesture on My sales desk. While the page is open, it polls portal notifications every 30 seconds. No background Web Push service is included. Email alerts are independent.
-- Scheduled `/api/jobs/email` evaluates the previous IST weekday at the configured 09:00 IST schedule, adds deduplicated attention notices for missing call records, missing data and under-target connections, and queues Brevo emails to the associate and authorized supervisors. Weekend checks are skipped; no leave calendar is integrated, so managers must review approved leave and data gaps before action. Batch processing is limited to 9 emails per run; use Email Operations to process further batches or configure an appropriate more frequent schedule. Live provider delivery is not tested.
-- Test evidence: 51 backend tests pass locally on Node 22; Chromium interface flow against a local test backend via a test transport. Production PostgreSQL/Vercel and live Brevo need verification.
+## Required existing production variables
+
+| Key | Type / value |
+|---|---|
+| BI_DATABASE_MODE | Config: postgres |
+| DATABASE_URL | Secret: working Supabase transaction pooler URL, port 6543, verified TLS |
+| BI_PG_CA_BASE64 | Config: official CA Base64 (keep working value) |
+| BREVO_API_KEY | Secret: rotated, valid key |
+| BREVO_SENDER_EMAIL | Config: verified sender address |
+| BREVO_SENDER_NAME | Config: Bharat Infotechs |
+| CRON_SECRET | Secret: existing secure random secret |
+
+No new mandatory variables. Do not use `BI_PG_CA_FILE` on Vercel if the inline CA is already working. Production uses the existing private PostgreSQL schema and cookie sessions, not Supabase Auth.
+
+## Optional Supabase Realtime (Phase 07)
+
+Read `scripts/realtime.sql` before applying it. Use the **same Supabase project** as the database. In Supabase SQL Editor run the full file again as database owner (even if the v0.6.0 script was already applied) after the base migration. It creates a capability topic table tied to active server sessions, a scoped Realtime authorization policy, and a trigger that emits only `{}` refresh messages to authorized session topics. No customer records are sent over the socket. The browser must re-fetch the permission-checked API. Topic secrets expire after 15 minutes and session deletion stops future broadcasts. Existing broad Realtime policies in your project must be reviewed; do not add public data table permissions or grant access to the private CRM schema. The public legacy anon JWT is intentionally exposed to the browser, not a service-role credential. If the project does not offer legacy anon JWT or private channel joins reject it, keep fallback polling until the authentication setup is verified.
+
+Vercel optional Config variables:
+- `BI_REALTIME_URL=https://unensemlknyquckagzob.supabase.co` (use the project URL shown in your dashboard).
+- `BI_REALTIME_ANON_KEY`: that project's **legacy anon public JWT**. Never use a secret/service-role key or JWT signing secret. The adapter rejects other roles or project refs.
+
+Redeploy. The management/associate sync label should say Realtime after a successful private join; otherwise it says Auto-sync. Polling continues every 8 seconds as a recovery mechanism. Open admin and employee in separate browser profiles, complete a FROZEN disposition, check immediate manager counter and filter. Realtime authorization, trigger execution and live socket connection were not tested in the development environment. If needed, disable the optional feature by removing the two environment variables and run `DROP TRIGGER IF EXISTS bi_sales_refresh ON bi_sales.events;` in SQL Editor. Do not delete base CRM data.
+
+## Optional background Web Push (Phase 10)
+
+`npm install` installs the optional `web-push` dependency where available. Generate VAPID keys locally:
+
+```cmd
+npm run push:keys
+```
+
+Enter `BI_PUSH_PUBLIC_KEY` (Config) and `BI_PUSH_PRIVATE_KEY` (Secret) in Vercel. `BI_PUSH_SUBJECT=mailto:infotechsbharat@gmail.com` is the default and may be omitted. Never commit the private key. Users must enable background alerts in Settings and grant the browser permission. Browser support and, on iOS, a home-screen-installed PWA may be required. Only generic notifications are shown, not customer names or sensitive notes. Push subscriptions are stored on the server, removed on sign-out/password resets, and disabled users are not sent alerts. The admin Settings page has a process-push-queue button. The default daily schedule is intentionally limited; faster alerts require a supported plan and suitable schedule. Push provider delivery and dependency installation were not verified here.
+
+## Optional Exotel and OpenAI (Phases 08–09)
+
+Existing account credentials are **not** embedded. Configure only after commercial calling and consent requirements are met:
+- `EXOTEL_ENABLED=true` (Config), `EXOTEL_SID`, `EXOTEL_KEY`, `EXOTEL_TOKEN` (Secret), `EXOTEL_CALLER_ID` (Config), optional `EXOTEL_HOST` (default api.in.exotel.com).
+- `TRANSCRIPTION_ENABLED=true` (Config), `OPENAI_API_KEY` (Secret). Default model `gpt-transcribe`; optional `TRANSCRIPTION_MODEL`. Leave `TRANSCRIPTION_SPLIT_STEREO=false` on Vercel. Speaker separation for dual channels uses the existing FFmpeg worker on persistent compute and verified channel roles; mono audio does not claim speaker identity automatically.
+- `AI_INSIGHTS_ENABLED=true` (Config), same `OPENAI_API_KEY`; optional `AI_INSIGHTS_MODEL` default `gpt-5-mini`. Completed call detail offers an explicit authorization checkbox, review summary, suggested classification, objections, evidence and quality review points. Suggestions are not automatically applied to records or employee evaluations. External processing can incur costs; only submit authorized customer data.
+
+Admin Settings: Process one provider job. Protected scheduled provider job handles one due sync or transcription per invocation. Serverless transcription requests are time-bounded; long audio and dual-channel processing may require persistent workers. Do not enable paid integrations until accounts, permissions and pricing have been checked. No actual provider requests were made during this release test.
+
+## Scheduled jobs
+
+Included `vercel.json` defines daily 09:00 IST email, 09:15 IST push, 09:30 IST provider schedules (UTC configuration). These are best-effort timing, not exact delivery promises. With the current daily schedules, closed-browser push and automated call sync are not instant. For business use, select an appropriate commercial Vercel plan and configure more frequent, bounded jobs with monitoring. All endpoints require `CRON_SECRET`. Disabled optional integrations return safely. Manual controls are available to admins.
+
+## Production acceptance (not yet verified)
+
+- Health and login (admin, manager/TL, auditor, associate); password recovery; actual Brevo security email.
+- Associate direct call → choose FROZEN → save notes → upload authorized audio → complete. Reopen another device to confirm server persistence. Admin checks counter and same customer in FROZEN filter. Confirm duplicate records and cross-team access are blocked.
+- Install on Android/desktop; launch standalone, sign in, verify no offline data entry; test iOS add-to-home-screen if used.
+- Create a custom tag; verify it appears in associate call workspace; approve a workday exception and confirm the alert checker skips that day.
+- Assign completed call to an auditor; verify playback, audit/coaching, and role restrictions. Record a verified partial client receipt, reject duplicate/overpayment, record handover. Existing commission policy is unchanged.
+- Test optional Realtime, push, provider jobs, actual audio transcription and AI suggestions only after configuration. Validate Supabase backup restore, load, RLS, permissions, scheduled job throughput and security before large-team rollout.
+
+## Verification and limitations
+
+Local Node.js 22 regression and integration tests exercise the SQLite test backend plus mocked providers/configuration and frontend template contracts. `docs/backend-test-results.txt` is the current test output. Browser smoke navigation was blocked by the testing environment (ERR_BLOCKED_BY_ADMINISTRATOR); no screenshot, browser installation or production Vercel success is claimed. PostgreSQL migration, live Supabase Realtime, optional Web Push dependency/provider, Exotel, OpenAI, real Brevo delivery, Flutter analysis/build and production scale tests have not been executed. See `mobile/README.md` for the separate native source setup. Prior release docs are historical.

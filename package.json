@@ -1,6 +1,6 @@
 {
   "name": "bi-sales",
-  "version": "0.5.2",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,9 +12,13 @@
     "migrate:postgres": "node --env-file-if-exists=.env scripts/migrate-to-postgres.mjs",
     "db:check": "node --env-file-if-exists=.env scripts/db-check.mjs",
     "db:init": "node --env-file-if-exists=.env scripts/init-db.mjs",
-    "db:migrate": "node --env-file-if-exists=.env scripts/migrate-schema.mjs"
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate-schema.mjs",
+    "push:keys": "node scripts/push-keys.mjs"
   },
   "dependencies": {
     "pg": "^8.16.3"
+  },
+  "optionalDependencies": {
+    "web-push": "^3.6.7"
   }
 }

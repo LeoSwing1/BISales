@@ -1,347 +1,451 @@
 
-> bi-sales@0.5.2 test
+> bi-sales@0.7.0 test
 > node --test tests/*.test.mjs
 
 TAP version 13
-# Subtest: sign-in location is approximate, only accepted from Vercel runtime, and device is summarized
-ok 1 - sign-in location is approximate, only accepted from Vercel runtime, and device is summarized
+# Subtest: realtime exposes only the project legacy anon key, rejects service-role and foreign origins
+ok 1 - realtime exposes only the project legacy anon key, rejects service-role and foreign origins
   ---
-  duration_ms: 35.234792
+  duration_ms: 1.553835
   type: 'test'
   ...
-# (node:5005) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: push subscription validates provider hosts and keys, rejects arbitrary destinations
+ok 2 - push subscription validates provider hosts and keys, rejects arbitrary destinations
+  ---
+  duration_ms: 0.799021
+  type: 'test'
+  ...
+# Subtest: AI suggestion response is bounded and cannot mark an approved sale
+ok 3 - AI suggestion response is bounded and cannot mark an approved sale
+  ---
+  duration_ms: 0.298359
+  type: 'test'
+  ...
+# Subtest: PWA installer waits for user gesture and hides after accepted native prompt
+ok 4 - PWA installer waits for user gesture and hides after accepted native prompt
+  ---
+  duration_ms: 2.023852
+  type: 'test'
+  ...
+# Subtest: sign-in location is approximate, only accepted from Vercel runtime, and device is summarized
+ok 5 - sign-in location is approximate, only accepted from Vercel runtime, and device is summarized
+  ---
+  duration_ms: 20.232275
+  type: 'test'
+  ...
+# (node:2640) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: invitation and reset: hash only, single use, revokes sessions, queues activation
-ok 2 - invitation and reset: hash only, single use, revokes sessions, queues activation
+ok 6 - invitation and reset: hash only, single use, revokes sessions, queues activation
   ---
-  duration_ms: 109.424702
+  duration_ms: 77.861353
   type: 'test'
   ...
 # Subtest: duplicate queue, concurrent claim, provider uncertainty, escaped markup
-ok 3 - duplicate queue, concurrent claim, provider uncertainty, escaped markup
+ok 7 - duplicate queue, concurrent claim, provider uncertainty, escaped markup
   ---
-  duration_ms: 78.861735
+  duration_ms: 59.642057
   type: 'test'
   ...
 # Subtest: database rate limit persists across service instances and email change invalidates recovery
-ok 4 - database rate limit persists across service instances and email change invalidates recovery
+ok 8 - database rate limit persists across service instances and email change invalidates recovery
   ---
-  duration_ms: 93.608591
+  duration_ms: 51.292857
   type: 'test'
   ...
 # Subtest: follow-up reminder cancels stale callbacks
-ok 5 - follow-up reminder cancels stale callbacks
+ok 9 - follow-up reminder cancels stale callbacks
   ---
-  duration_ms: 69.161353
+  duration_ms: 56.594873
   type: 'test'
   ...
 # Subtest: provider delivery lookup only trusts matching message and recipient
-ok 6 - provider delivery lookup only trusts matching message and recipient
+ok 10 - provider delivery lookup only trusts matching message and recipient
   ---
-  duration_ms: 2.269873
+  duration_ms: 2.070152
   type: 'test'
   ...
-# (node:5011) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:2641) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: cloud mode requires a URL and does not silently fall back
-ok 7 - cloud mode requires a URL and does not silently fall back
+ok 11 - cloud mode requires a URL and does not silently fall back
   ---
-  duration_ms: 2.555454
+  duration_ms: 1.433455
   type: 'test'
   ...
 # Subtest: pooler URI parsing, encoded password and verified TLS
-ok 8 - pooler URI parsing, encoded password and verified TLS
+ok 12 - pooler URI parsing, encoded password and verified TLS
   ---
-  duration_ms: 1.567989
+  duration_ms: 0.817519
   type: 'test'
   ...
 # Subtest: reject placeholders and insecure remote TLS, without leaking credentials
-ok 9 - reject placeholders and insecure remote TLS, without leaking credentials
+ok 13 - reject placeholders and insecure remote TLS, without leaking credentials
   ---
-  duration_ms: 0.817183
+  duration_ms: 0.619061
   type: 'test'
   ...
 # Subtest: transaction pooler setup is scoped, committed and released
-ok 10 - transaction pooler setup is scoped, committed and released
+ok 14 - transaction pooler setup is scoped, committed and released
   ---
-  duration_ms: 2.598307
+  duration_ms: 1.013794
   type: 'test'
   ...
 # Subtest: failed queries roll back, release, and keep the original error
-ok 11 - failed queries roll back, release, and keep the original error
+ok 15 - failed queries roll back, release, and keep the original error
   ---
-  duration_ms: 1.005751
+  duration_ms: 0.468094
   type: 'test'
   ...
 # Subtest: SQLite parameter and tag query translation
-ok 12 - SQLite parameter and tag query translation
+ok 16 - SQLite parameter and tag query translation
   ---
-  duration_ms: 0.985131
+  duration_ms: 0.521004
   type: 'test'
   ...
 # Subtest: inline CA works without a certificate file and preserves strict TLS
-ok 13 - inline CA works without a certificate file and preserves strict TLS
+ok 17 - inline CA works without a certificate file and preserves strict TLS
   ---
-  duration_ms: 2.531949
+  duration_ms: 1.797602
   type: 'test'
   ...
 # Subtest: invalid inline CA fails closed and diagnostics do not expose values
-ok 14 - invalid inline CA fails closed and diagnostics do not expose values
+ok 18 - invalid inline CA fails closed and diagnostics do not expose values
   ---
-  duration_ms: 1.100952
+  duration_ms: 0.544649
   type: 'test'
   ...
 # Subtest: legacy missing certificate path still fails closed
-ok 15 - legacy missing certificate path still fails closed
+ok 19 - legacy missing certificate path still fails closed
   ---
-  duration_ms: 1.505959
+  duration_ms: 0.580853
   type: 'test'
   ...
-# (node:5037) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:2654) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IST day boundaries and leap-day validation
+ok 20 - IST day boundaries and leap-day validation
+  ---
+  duration_ms: 2.525206
+  type: 'test'
+  ...
+# Subtest: additive upgrade preserves old CRM rows; scheduled performance and overdue-call emails deduplicate
+ok 21 - additive upgrade preserves old CRM rows; scheduled performance and overdue-call emails deduplicate
+  ---
+  duration_ms: 165.376225
+  type: 'test'
+  ...
+# Subtest: productivity UI exposes explicit availability, team comparison, safe live updates and daily report controls
+ok 22 - productivity UI exposes explicit availability, team comparison, safe live updates and daily report controls
+  ---
+  duration_ms: 4.933317
+  type: 'test'
+  ...
+# (node:2673) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: one-time setup creates hashed admin and repeated runs do not reset credentials
-ok 16 - one-time setup creates hashed admin and repeated runs do not reset credentials
+ok 23 - one-time setup creates hashed admin and repeated runs do not reset credentials
   ---
-  duration_ms: 577.883065
+  duration_ms: 398.353733
   type: 'test'
   ...
 # BI Sales function initialization: Vercel requires BI_DATABASE_MODE=postgres
 # Subtest: serverless handler fails closed with JSON instead of exiting on missing database mode
-ok 17 - serverless handler fails closed with JSON instead of exiting on missing database mode
+ok 24 - serverless handler fails closed with JSON instead of exiting on missing database mode
   ---
-  duration_ms: 51.06526
+  duration_ms: 49.563336
   type: 'test'
   ...
 # Subtest: Vercel parsed JSON and Node streamed JSON produce identical inputs
-ok 18 - Vercel parsed JSON and Node streamed JSON produce identical inputs
+ok 25 - Vercel parsed JSON and Node streamed JSON produce identical inputs
   ---
-  duration_ms: 7.202679
+  duration_ms: 5.134929
   type: 'test'
   ...
 # Subtest: invalid and oversized parsed JSON are rejected
-ok 19 - invalid and oversized parsed JSON are rejected
+ok 26 - invalid and oversized parsed JSON are rejected
   ---
-  duration_ms: 1.418249
+  duration_ms: 0.650588
+  type: 'test'
+  ...
+# Subtest: sales desk templates expose direct call entry, one-screen classifications, server draft and recording controls
+ok 27 - sales desk templates expose direct call entry, one-screen classifications, server draft and recording controls
+  ---
+  duration_ms: 21.787352
   type: 'test'
   ...
 # Subtest: 1. authentication, team accounts, role enforcement
-ok 20 - 1. authentication, team accounts, role enforcement
+ok 28 - 1. authentication, team accounts, role enforcement
   ---
-  duration_ms: 923.13377
+  duration_ms: 626.617136
   type: 'test'
   ...
 # Subtest: 2. lead import, normalized duplicate detection, team isolation
-ok 21 - 2. lead import, normalized duplicate detection, team isolation
+ok 29 - 2. lead import, normalized duplicate detection, team isolation
   ---
-  duration_ms: 33.638741
+  duration_ms: 19.362669
   type: 'test'
   ...
 # Subtest: 3. mandatory call lock and eligibility
-ok 22 - 3. mandatory call lock and eligibility
+ok 30 - 3. mandatory call lock and eligibility
   ---
-  duration_ms: 28.749951
+  duration_ms: 17.889485
   type: 'test'
   ...
 # Subtest: 4. live notes, details, classification and follow-up
-ok 23 - 4. live notes, details, classification and follow-up
+ok 31 - 4. live notes, details, classification and follow-up
   ---
-  duration_ms: 49.224968
+  duration_ms: 14.403126
   type: 'test'
   ...
 # Subtest: 5. private recording upload, range playback, cross-team protection
-ok 24 - 5. private recording upload, range playback, cross-team protection
+ok 32 - 5. private recording upload, range playback, cross-team protection
   ---
-  duration_ms: 12.596775
+  duration_ms: 9.153215
   type: 'test'
   ...
 # Subtest: 6. audit scores, quality tags and mentions
-ok 25 - 6. audit scores, quality tags and mentions
+ok 33 - 6. audit scores, quality tags and mentions
   ---
-  duration_ms: 38.833012
+  duration_ms: 14.237657
   type: 'test'
   ...
 # Subtest: 7. unsuccessful calls, DNC and sale approval permissions
-ok 26 - 7. unsuccessful calls, DNC and sale approval permissions
+ok 34 - 7. unsuccessful calls, DNC and sale approval permissions
   ---
-  duration_ms: 37.750222
+  duration_ms: 19.987788
   type: 'test'
   ...
 # Subtest: 8. dashboard scope, session revocation and cross-origin protection
-ok 27 - 8. dashboard scope, session revocation and cross-origin protection
+ok 35 - 8. dashboard scope, session revocation and cross-origin protection
   ---
-  duration_ms: 22.171587
+  duration_ms: 14.543936
   type: 'test'
   ...
 # Subtest: 9. manager and TL scope, assignment and call restrictions
-ok 28 - 9. manager and TL scope, assignment and call restrictions
+ok 36 - 9. manager and TL scope, assignment and call restrictions
   ---
-  duration_ms: 267.68264
+  duration_ms: 189.927333
   type: 'test'
   ...
 # Subtest: 10. bulk allocation is role scoped and protects open calls
-ok 29 - 10. bulk allocation is role scoped and protects open calls
+ok 37 - 10. bulk allocation is role scoped and protects open calls
   ---
-  duration_ms: 27.519649
+  duration_ms: 21.835555
   type: 'test'
   ...
 # Subtest: 11. verified sale, monthly target, commission and CSV reports
-ok 30 - 11. verified sale, monthly target, commission and CSV reports
+ok 38 - 11. verified sale, monthly target, commission and CSV reports
   ---
-  duration_ms: 19.887582
+  duration_ms: 19.734609
   type: 'test'
   ...
 # Subtest: 12. reminders are idempotent, scoped and disappear after rescheduling
-ok 31 - 12. reminders are idempotent, scoped and disappear after rescheduling
+ok 39 - 12. reminders are idempotent, scoped and disappear after rescheduling
   ---
-  duration_ms: 24.435642
+  duration_ms: 28.900853
   type: 'test'
   ...
 # Subtest: 13. transcript requires consent, configured provider and call access
-ok 32 - 13. transcript requires consent, configured provider and call access
+ok 40 - 13. transcript requires consent, configured provider and call access
   ---
-  duration_ms: 11.845301
+  duration_ms: 7.851299
   type: 'test'
   ...
 # Subtest: 14. concurrent call attempts cannot open duplicate records
-ok 33 - 14. concurrent call attempts cannot open duplicate records
+ok 41 - 14. concurrent call attempts cannot open duplicate records
   ---
-  duration_ms: 16.836259
+  duration_ms: 12.79475
   type: 'test'
   ...
 # Subtest: 15. operational queue filters by eligibility, stage, schedule and role
-ok 34 - 15. operational queue filters by eligibility, stage, schedule and role
+ok 42 - 15. operational queue filters by eligibility, stage, schedule and role
   ---
-  duration_ms: 48.457919
+  duration_ms: 28.652109
   type: 'test'
   ...
 # Subtest: 16. initial HTML has visible startup content and serves cache-busted assets
-ok 35 - 16. initial HTML has visible startup content and serves cache-busted assets
+ok 43 - 16. initial HTML has visible startup content and serves cache-busted assets
   ---
-  duration_ms: 6.809454
+  duration_ms: 7.284537
   type: 'test'
   ...
 # Subtest: 17. structured intake validates evidence, captures services and blocks duplicate data
-ok 36 - 17. structured intake validates evidence, captures services and blocks duplicate data
+ok 44 - 17. structured intake validates evidence, captures services and blocks duplicate data
   ---
-  duration_ms: 17.232768
+  duration_ms: 12.031783
   type: 'test'
   ...
 # Subtest: 18. campaigns enforce roles, pause dialling and preserve original call script
-ok 37 - 18. campaigns enforce roles, pause dialling and preserve original call script
+ok 45 - 18. campaigns enforce roles, pause dialling and preserve original call script
   ---
-  duration_ms: 45.238587
+  duration_ms: 34.211203
   type: 'test'
   ...
 # Subtest: 19. critical coaching requires independent reviewer, acknowledgement and closure
-ok 38 - 19. critical coaching requires independent reviewer, acknowledgement and closure
+ok 46 - 19. critical coaching requires independent reviewer, acknowledgement and closure
   ---
-  duration_ms: 22.757569
+  duration_ms: 12.124251
   type: 'test'
   ...
 # Subtest: 20. communications are consented drafts and explicit external-send records only
-ok 39 - 20. communications are consented drafts and explicit external-send records only
+ok 47 - 20. communications are consented drafts and explicit external-send records only
   ---
-  duration_ms: 15.547917
+  duration_ms: 16.001452
   type: 'test'
   ...
 # Subtest: 21. commission payouts require manager and cannot be recorded twice
-ok 40 - 21. commission payouts require manager and cannot be recorded twice
+ok 48 - 21. commission payouts require manager and cannot be recorded twice
   ---
-  duration_ms: 14.674544
+  duration_ms: 11.887286
   type: 'test'
   ...
-# (node:5059) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:2724) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: 22. speaker review keeps original transcript and prohibits unverified mono identity
-ok 41 - 22. speaker review keeps original transcript and prohibits unverified mono identity
+ok 49 - 22. speaker review keeps original transcript and prohibits unverified mono identity
   ---
-  duration_ms: 26.741859
+  duration_ms: 18.153852
   type: 'test'
   ...
 # Subtest: 23. health endpoint and restricted campaign visibility
-ok 42 - 23. health endpoint and restricted campaign visibility
+ok 50 - 23. health endpoint and restricted campaign visibility
   ---
-  duration_ms: 12.499491
+  duration_ms: 9.477307
   type: 'test'
   ...
 # Subtest: 24. structured prospect clearance requires documented supervisor review after intake
-ok 43 - 24. structured prospect clearance requires documented supervisor review after intake
+ok 51 - 24. structured prospect clearance requires documented supervisor review after intake
   ---
-  duration_ms: 23.607727
+  duration_ms: 11.552106
   type: 'test'
   ...
 # Subtest: 25. Brevo send requires consent and scope, stores acceptance and blocks duplicate requests
-ok 44 - 25. Brevo send requires consent and scope, stores acceptance and blocks duplicate requests
+ok 52 - 25. Brevo send requires consent and scope, stores acceptance and blocks duplicate requests
   ---
-  duration_ms: 31.178052
+  duration_ms: 16.610232
   type: 'test'
   ...
 # Subtest: 26. Brevo errors distinguish definite refusal from uncertain acceptance
-ok 45 - 26. Brevo errors distinguish definite refusal from uncertain acceptance
+ok 53 - 26. Brevo errors distinguish definite refusal from uncertain acceptance
   ---
-  duration_ms: 55.684817
+  duration_ms: 28.415254
   type: 'test'
   ...
 # Subtest: 27. employee email invitation, restricted outbox, forgot-password generic response
-ok 46 - 27. employee email invitation, restricted outbox, forgot-password generic response
+ok 54 - 27. employee email invitation, restricted outbox, forgot-password generic response
   ---
-  duration_ms: 165.426092
+  duration_ms: 147.707257
   type: 'test'
   ...
 # Subtest: 28. admin can update registered staff email; assignment queues notification
-ok 47 - 28. admin can update registered staff email; assignment queues notification
+ok 55 - 28. admin can update registered staff email; assignment queues notification
   ---
-  duration_ms: 18.668642
+  duration_ms: 8.972684
   type: 'test'
   ...
 # Subtest: 29. full forgot-password HTTP workflow resets password, creates a new session and rejects reused links
-ok 48 - 29. full forgot-password HTTP workflow resets password, creates a new session and rejects reused links
+ok 56 - 29. full forgot-password HTTP workflow resets password, creates a new session and rejects reused links
   ---
-  duration_ms: 233.557874
+  duration_ms: 193.731974
   type: 'test'
   ...
 # Subtest: 30. customer email delivery lookup requires authorized actor and records provider event
-ok 49 - 30. customer email delivery lookup requires authorized actor and records provider event
+ok 57 - 30. customer email delivery lookup requires authorized actor and records provider event
   ---
-  duration_ms: 79.319129
+  duration_ms: 54.292428
   type: 'test'
   ...
 # Subtest: 31. daily targets scoped, distinct connections, saved drafts and status tags
-ok 50 - 31. daily targets scoped, distinct connections, saved drafts and status tags
+ok 58 - 31. daily targets scoped, distinct connections, saved drafts and status tags
   ---
-  duration_ms: 32.098709
+  duration_ms: 26.524252
   type: 'test'
   ...
 # Subtest: 32. mobile recording chunks persist and are private
-ok 51 - 32. mobile recording chunks persist and are private
+ok 59 - 32. mobile recording chunks persist and are private
   ---
-  duration_ms: 19.934051
+  duration_ms: 16.915941
   type: 'test'
   ...
 # Subtest: 33. prior weekday activity alerts deduplicate across repeated job runs
-ok 52 - 33. prior weekday activity alerts deduplicate across repeated job runs
+ok 60 - 33. prior weekday activity alerts deduplicate across repeated job runs
   ---
-  duration_ms: 17.268645
+  duration_ms: 29.139578
   type: 'test'
   ...
 # Subtest: 34. successful sign-ins queue distinct immediate security emails, missing email is visible, history is scoped
-ok 53 - 34. successful sign-ins queue distinct immediate security emails, missing email is visible, history is scoped
+ok 61 - 34. successful sign-ins queue distinct immediate security emails, missing email is visible, history is scoped
   ---
-  duration_ms: 248.980795
+  duration_ms: 196.427134
   type: 'test'
   ...
 # Subtest: 35. splash screen and original branding assets are served
-ok 54 - 35. splash screen and original branding assets are served
+ok 62 - 35. splash screen and original branding assets are served
   ---
-  duration_ms: 5.477298
+  duration_ms: 5.747418
   type: 'test'
   ...
-1..54
-# tests 54
+# Subtest: 36. one-step sales desk opens a contact and call atomically, blocks duplicate and unauthorized calls, saves classification and synchronizes manager totals
+ok 63 - 36. one-step sales desk opens a contact and call atomically, blocks duplicate and unauthorized calls, saves classification and synchronizes manager totals
+  ---
+  duration_ms: 35.272985
+  type: 'test'
+  ...
+# Subtest: 37. PWA manifest and service worker use official icons and no CRM cache
+ok 64 - 37. PWA manifest and service worker use official icons and no CRM cache
+  ---
+  duration_ms: 6.246157
+  type: 'test'
+  ...
+# Subtest: 38. command centre scoped counts and approved client receipts with duplicate and overpayment protection
+ok 65 - 38. command centre scoped counts and approved client receipts with duplicate and overpayment protection
+  ---
+  duration_ms: 16.131613
+  type: 'test'
+  ...
+# Subtest: 39. supervisor audit assignment, team isolation and provider jobs disabled by default
+ok 66 - 39. supervisor audit assignment, team isolation and provider jobs disabled by default
+  ---
+  duration_ms: 12.745841
+  type: 'test'
+  ...
+# Subtest: 40. custom tag catalogue and approved workday exceptions stay server-scoped
+ok 67 - 40. custom tag catalogue and approved workday exceptions stay server-scoped
+  ---
+  duration_ms: 30.044698
+  type: 'test'
+  ...
+# Subtest: 41. AI review requires authorization and configured provider, with cross-team access protection
+ok 68 - 41. AI review requires authorization and configured provider, with cross-team access protection
+  ---
+  duration_ms: 4.589477
+  type: 'test'
+  ...
+# Subtest: 42. productivity presence is session-scoped; availability shared across devices; logout preserves history
+ok 69 - 42. productivity presence is session-scoped; availability shared across devices; logout preserves history
+  ---
+  duration_ms: 313.865475
+  type: 'test'
+  ...
+# Subtest: 43. end-of-day submission is server calculated, blocks open call, preserves distinct totals and historical target
+ok 70 - 43. end-of-day submission is server calculated, blocks open call, preserves distinct totals and historical target
+  ---
+  duration_ms: 45.437702
+  type: 'test'
+  ...
+# Subtest: 44. manager-approved incentive is scoped, unique and not a payout; notification counter matches server
+ok 71 - 44. manager-approved incentive is scoped, unique and not a payout; notification counter matches server
+  ---
+  duration_ms: 14.368044
+  type: 'test'
+  ...
+1..71
+# tests 71
 # suites 0
-# pass 54
+# pass 71
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 3038.672694
+# duration_ms 2934.047206
