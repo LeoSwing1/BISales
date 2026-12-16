@@ -1,0 +1,14 @@
+name: bi_sales_mobile
+description: Bharat Infotechs BI Sales associate companion.
+publish_to: none
+version: 0.6.0+1
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  url_launcher: ^6.3.1
+  file_picker: ^10.0.0
+flutter:
+  uses-material-design: true
