@@ -1,6 +1,24 @@
-# BI Sales by Bharat Infotechs — v0.7.0 productivity and synchronization master
+# BI Sales by Bharat Infotechs — v0.7.1 integration readiness & reporting
 
-Cumulative update from v0.6.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
+Cumulative update from v0.7.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
+
+
+## v0.7.1 — integration readiness and daily exports
+
+- Admin Settings now includes a read-only **Integration centre**. It checks server configuration (not secret values), the active database connection, optional Realtime schema objects and Web Push dependency, and counts queued/accepted/delivered/failed/uncertain emails, pending provider jobs, transcription jobs and users missing email addresses. A configured provider is not a verified provider.
+- Run the following from the web project root to check local configuration without revealing any credentials:
+
+~~~cmd
+npm run env:check
+npm run db:check
+npm test
+~~~
+
+- Use the existing Vercel project settings to retain all working credentials. No new production environment variables are required. Missing optional features are explicitly distinguished from invalid or missing configuration. Setting up integration credentials remains separate from the actual delivery and provider verification.
+- My/Team productivity includes an authenticated, date-scoped CSV download. Associates see only their own rows, TLs their team's rows, managers/admins the authorized organization rows. Exports contain operational counters and submission state, not free-text notes, session identifiers, or current device signals. Spreadsheet formulas are escaped.
+- The optional Web Push dependency tree is now represented in the lockfile; a clean npm install is supported. Node 22 remains the production target.
+- No database schema change in v0.7.1. Existing v0.7.0 data, account credentials, email queues, recording storage and mobile source remain unchanged. This update does not activate paid integrations or change scheduled jobs. Full live acceptance still requires access to the actual Vercel and Supabase projects, and an authorized test of provider delivery.
+- The exposed historical Brevo key should be revoked/rotated in Brevo; update its existing Vercel Secret through the dashboard. Do not paste new API keys into GitHub, reports or chat.
 
 ## Upgrade the current Windows project
 
@@ -22,11 +40,11 @@ The final check should show **All 39 BI Sales tables are present.** Four new add
 ```cmd
 git add .
 git status
-git commit -m "BI Sales v0.7.0 - Productivity and live synchronization"
+git commit -m "BI Sales v0.7.1 - Integration readiness and reporting"
 git push origin main
 ```
 
-4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.7.0, then test login with admin and associate accounts. Do not add permanent administrator credentials.
+4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.7.1, then test login with admin and associate accounts. Do not add permanent administrator credentials.
 
 ## v0.7.0 productivity changes
 
@@ -41,14 +59,14 @@ git push origin main
 
 ### Acceptance checklist
 1. Run `npm test` (71 tests); apply the migration and check all 39 core tables before deployment.
-2. On Vercel check `/api/health` reports `0.7.0`. Open admin and associate sessions in separate browser profiles/devices.
+2. On Vercel check `/api/health` reports `0.7.1`. Open admin and associate sessions in separate browser profiles/devices.
 3. Associate sets On break. Supervisor sees the change automatically. Sign in on a second device and verify two recent signals; log out there and verify history, not a guessed logout on the first device.
 4. Complete two connected calls to one customer: daily distinct target increments once; hourly completed attempts count twice. Open a call and try daily submission (blocked), complete it, submit notes, and confirm supervisor detail view and calendar.
 5. Assign or reassign a lead, change a tag and mark notifications read. Verify the other session updates without losing entered form content. Use `scripts/realtime.sql` and the two optional public Realtime variables below for event-driven refresh; fallback polling is not push.
 6. Test Brevo scheduled queue and recipient delivery. Verify an approved absence is not treated as a missed daily target. The dashboard's zero-activity flags require managerial review.
 
 ### Test scope and limitations
-All 71 Node tests passed locally on Node 22.16.0, including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
+The earlier v0.7.0 release had 71 Node tests passing on Node 22.16.0; this v0.7.1 update passed 77 tests on Node 24.24.0 (Node 22 remains the supported production runtime), including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
 
 ## What was added and what is still pending
 
