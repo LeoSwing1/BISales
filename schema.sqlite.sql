@@ -72,3 +72,8 @@ CREATE TABLE IF NOT EXISTS incentive_awards(agent_id INTEGER NOT NULL REFERENCES
 CREATE INDEX IF NOT EXISTS calls_agent_ended ON calls(agent_id,ended_at);
 CREATE INDEX IF NOT EXISTS calls_agent_started ON calls(agent_id,started_at);
 CREATE INDEX IF NOT EXISTS sales_agent_approved ON sales(agent_id,approved_at);
+CREATE TABLE IF NOT EXISTS sales_quotes(id INTEGER PRIMARY KEY AUTOINCREMENT,lead_id INTEGER NOT NULL REFERENCES leads(id),created_by INTEGER NOT NULL REFERENCES users(id),items TEXT NOT NULL,subtotal_paise INTEGER NOT NULL CHECK(subtotal_paise>0),tax_bps INTEGER NOT NULL CHECK(tax_bps BETWEEN 0 AND 10000),total_paise INTEGER NOT NULL CHECK(total_paise>0),notes TEXT NOT NULL DEFAULT '',status TEXT NOT NULL CHECK(status IN ('DRAFT','ISSUED','ACCEPTED','VOID')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS sales_quotes_lead ON sales_quotes(lead_id,id);
+CREATE TABLE IF NOT EXISTS commission_basis(sale_id INTEGER PRIMARY KEY REFERENCES sales(id),basis TEXT NOT NULL CHECK(basis IN ('APPROVED','RECEIPTS')),updated_by INTEGER NOT NULL REFERENCES users(id),updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS insight_reviews(id INTEGER PRIMARY KEY AUTOINCREMENT,call_id INTEGER NOT NULL REFERENCES calls(id),insight_version TEXT NOT NULL,reviewer_id INTEGER NOT NULL REFERENCES users(id),decision TEXT NOT NULL CHECK(decision IN ('APPROVED','NEEDS_CORRECTION','INSUFFICIENT_EVIDENCE')),notes TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(call_id,insight_version));
+CREATE TABLE IF NOT EXISTS transcription_preferences(call_id INTEGER PRIMARY KEY REFERENCES calls(id),language TEXT NOT NULL CHECK(language IN ('auto','hi','en')));
