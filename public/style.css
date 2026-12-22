@@ -155,3 +155,15 @@ progress{appearance:none;width:100%;height:9px;border:0;border-radius:8px;backgr
  .employee-entry-action{align-items:stretch;flex-direction:column}
  .employee-entry-action button,.customer-entry .actions button{min-height:44px}
 }
+@media print {
+ body.printing-quote * { visibility:hidden !important }
+ body.printing-quote .print-selected,body.printing-quote .print-selected * { visibility:visible !important }
+ body.printing-quote .print-selected { position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none;background:white;color:black }
+ body.printing-quote .no-print,body.printing-quote .no-print * { display:none !important }
+}
+@media print {
+ body.printing-quote .layout > aside,body.printing-quote .main > header,
+ body.printing-quote .main > main > :not(.print-selected),
+ body.printing-quote .mobile-nav,body.printing-quote .mobile-bottom-nav {display:none !important}
+ body.printing-quote .layout,body.printing-quote .main,body.printing-quote main {display:block !important;margin:0 !important;padding:0 !important}
+}
