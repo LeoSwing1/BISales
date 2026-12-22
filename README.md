@@ -1,7 +1,17 @@
-# BI Sales by Bharat Infotechs — v0.7.1 integration readiness & reporting
+# BI Sales by Bharat Infotechs — v0.8.0 mobile sales workspace
 
 Cumulative update from v0.7.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
 
+
+## v0.8.0 — mobile sales workspace and follow-up agenda
+
+- Role-aware bottom navigation, responsive records and full workspace menu on mobile; desktop retains its full sidebar.
+- The mobile calling workspace includes quick callback scheduling in India Standard Time (regardless of the device time zone), collapsible customer details, explicit server-save status and draft protection on navigation.
+- Follow-ups are retrieved from the server, scoped to the current user or team/management authority. Open callbacks can be filtered by overdue, today and upcoming; opted-out and closed leads are excluded.
+- Administrators can update existing staff names and phone numbers through an audited, narrowly scoped profile endpoint. Role, team, credentials and email changes remain separate.
+- Existing daily targets, tagging, notes, audit, productivity, integration and notification features remain available. No new environment variables or database schema changes are required for v0.8.0. If earlier migrations have not been applied, follow the existing upgrade procedure.
+- This is a responsive web/PWA update, not a compiled Flutter mobile release. Native installation still requires the browser's permission and support. If the browser cannot offer a native prompt, choose Install BI Sales in the workspace menu for the appropriate manual instructions.
+- Mobile smoke test: install Python Playwright and Chromium, then run `python tests/ui-mobile-smoke.py` from the web root (optionally set `BI_TEST_CHROMIUM` to an existing Chromium executable). It starts a local server using a temporary synthetic SQLite database, never the production database or credentials. The smoke test verifies role navigation, admin profile editing, associate call drafting and completion, IST callbacks and the mobile layout at 320/390/768 pixels plus desktop at 1440 pixels. Node 22 is the production target; live provider and physical-device acceptance remain separate.
 
 ## v0.7.1 — integration readiness and daily exports
 
@@ -40,11 +50,11 @@ The final check should show **All 39 BI Sales tables are present.** Four new add
 ```cmd
 git add .
 git status
-git commit -m "BI Sales v0.7.1 - Integration readiness and reporting"
+git commit -m "BI Sales v0.8.0 - Mobile sales workspace"
 git push origin main
 ```
 
-4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.7.1, then test login with admin and associate accounts. Do not add permanent administrator credentials.
+4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.8.0, then test login with admin and associate accounts. Do not add permanent administrator credentials.
 
 ## v0.7.0 productivity changes
 
@@ -59,7 +69,7 @@ git push origin main
 
 ### Acceptance checklist
 1. Run `npm test` (71 tests); apply the migration and check all 39 core tables before deployment.
-2. On Vercel check `/api/health` reports `0.7.1`. Open admin and associate sessions in separate browser profiles/devices.
+2. On Vercel check `/api/health` reports `0.8.0`. Open admin and associate sessions in separate browser profiles/devices.
 3. Associate sets On break. Supervisor sees the change automatically. Sign in on a second device and verify two recent signals; log out there and verify history, not a guessed logout on the first device.
 4. Complete two connected calls to one customer: daily distinct target increments once; hourly completed attempts count twice. Open a call and try daily submission (blocked), complete it, submit notes, and confirm supervisor detail view and calendar.
 5. Assign or reassign a lead, change a tag and mark notifications read. Verify the other session updates without losing entered form content. Use `scripts/realtime.sql` and the two optional public Realtime variables below for event-driven refresh; fallback polling is not push.
