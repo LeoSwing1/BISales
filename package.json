@@ -16,7 +16,9 @@
     "push:keys": "node scripts/push-keys.mjs",
     "env:check": "node --env-file-if-exists=.env scripts/env-check.mjs",
     "server:check": "node --env-file-if-exists=.env.server scripts/server-check.mjs",
-    "verify:live": "node scripts/verify-live.mjs"
+    "verify:live": "node scripts/verify-live.mjs",
+    "verify:realtime": "node scripts/verify-realtime.mjs",
+    "verify:staging": "node scripts/verify-staging.mjs"
   },
   "dependencies": {
     "pg": "^8.16.3"
