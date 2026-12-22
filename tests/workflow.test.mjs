@@ -235,3 +235,53 @@ test('daily reports respect coordinator scope and expose delivery health to admi
   assert.equal(count,reports.length);
  }finally{db.close()}
 });
+
+test('quotations lock on issue and respect customer scope',async()=>{
+ const payload={lead_id:leadId,items:[{description:'Website',quantity:2,unit_paise:150000}],tax_bps:1800,notes:'Terms agreed separately'};
+ assert.equal((await send(auditor,'/quotes',payload)).status,403);
+ assert.equal((await send(agent,'/quotes',{...payload,items:[{description:'Bad',quantity:-1,unit_paise:10}]})).status,400);
+ const created=await send(agent,'/quotes',payload);assert.equal(created.status,201);
+ const id=created.data.id,quote=(await get(agent,'/quotes')).data.find(q=>q.id===id);
+ assert.equal(quote.subtotal_paise,300000);assert.equal(quote.total_paise,354000);
+ assert.equal((await send(agent,'/quotes/'+id,{items:[{description:'Website',quantity:2,unit_paise:150000}],tax_bps:1800,notes:'Updated'},'PATCH')).status,200);
+ assert.equal((await send(agent,`/quotes/${id}/status`,{status:'ISSUED'})).status,403);
+ assert.equal((await send(admin,`/quotes/${id}/status`,{status:'ISSUED'})).status,200);
+ assert.equal((await send(agent,'/quotes/'+id,{items:payload.items,tax_bps:1800},'PATCH')).status,409);
+ assert.equal((await send(admin,`/quotes/${id}/status`,{status:'ACCEPTED'})).status,400);
+ assert.equal((await send(admin,`/quotes/${id}/status`,{status:'ACCEPTED',confirmed:true})).status,200);
+ assert.equal((await send(admin,`/quotes/${id}/status`,{status:'VOID'})).status,409);
+});
+
+test('receipt-based commission blocks premature payout and exports scoped statements',async()=>{
+ const l=await send(agent,'/leads',{business:'Finance test',phone:'9999990456'});assert.equal(l.status,201);
+ const who=(await get(agent,'/me')).data,owner=(await get(admin,'/me')).data;
+ const {DatabaseSync}=await import('node:sqlite');
+ const db=new DatabaseSync(join(dir,'test.db'));
+ let id;try{id=Number(db.prepare('INSERT INTO sales(lead_id,agent_id,team_id,approved_by,amount_paise,rate_bps,reference,approved_at) VALUES(?,?,?,?,?,?,?,?)').run(l.data.id,who.id,who.team_id,owner.id,100000,1000,'Fixture',new Date().toISOString()).lastInsertRowid)}finally{db.close()}
+ assert.equal((await send(agent,`/finance/${id}/basis`,{basis:'RECEIPTS'})).status,403);
+ assert.equal((await send(admin,`/finance/${id}/basis`,{basis:'RECEIPTS'})).status,200);
+ assert.equal((await send(admin,`/revenue/${id}/payment`,{amount_paise:40000,reference:'partial'})).status,201);
+ const statement=(await get(agent,`/finance/${id}/statement`)).data;
+ assert.equal(statement.earned_commission,4000);assert.equal(statement.balance,60000);
+ assert.equal((await send(admin,`/commissions/${id}/payout`,{confirmed:true,reference:'early'})).status,409);
+ assert.equal((await send(admin,`/revenue/${id}/payment`,{amount_paise:60000,reference:'final'})).status,201);
+ assert.equal((await send(admin,`/commissions/${id}/payout`,{confirmed:true,reference:'paid'})).status,201);
+ assert.equal((await send(admin,`/finance/${id}/basis`,{basis:'APPROVED'})).status,409);
+ const csv=await fetch(base+`/api/finance/${id}/statement?format=csv`,{headers:{Cookie:agent}});
+ assert.equal(csv.status,200);assert.match(await csv.text(),/partial/);
+ assert.equal((await get(auditor,`/finance/${id}/statement`)).status,404);
+});
+
+test('AI evidence decisions are independent, versioned and scoped',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const db=new DatabaseSync(join(dir,'test.db'));
+ const who=(await get(admin,'/me')).data,version=new Date().toISOString();
+ try{db.prepare("INSERT INTO call_insights(call_id,status,content,requested_by,updated_at) VALUES(?,'DONE',?,?,?)").run(callId,JSON.stringify({summary:'Fixture'}),who.id,version)}finally{db.close()}
+ const payload={version,decision:'NEEDS_CORRECTION',notes:'Check original customer notes.'};
+ assert.equal((await send(agent,`/insights/${callId}/review`,payload)).status,403);
+ assert.equal((await send(auditor,`/insights/${callId}/review`,{...payload,version:'stale'})).status,409);
+ assert.equal((await send(auditor,`/insights/${callId}/review`,payload)).status,201);
+ assert.equal((await send(auditor,`/insights/${callId}/review`,payload)).status,409);
+ assert.equal((await get(agent,`/insights/${callId}`)).data.review.decision,'NEEDS_CORRECTION');
+ assert.equal((await send(agent,`/calls/${callId}/transcript`,{authorized:true,language:'invalid'})).status,400);
+});
