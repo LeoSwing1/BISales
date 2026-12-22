@@ -7,8 +7,8 @@ os.chdir(Path(__file__).resolve().parents[1])
 
 pwd='Local-Test-Only-12345'
 with tempfile.TemporaryDirectory(prefix='bi-ui-') as temp:
- env={**{k:v for k,v in os.environ.items() if not k.startswith(('BI_','BREVO_','EXOTEL_','TRANSCRIPTION_','SUPABASE_','VERCEL','DATABASE_URL','COOKIE_SECURE','CRON_SECRET','OPENAI_','VAPID_'))},'BI_DATABASE_MODE':'sqlite','BI_DB_PATH':temp+'/test.db','BI_DATA_DIR':temp,'BI_ADMIN_PASSWORD':pwd,'BI_ADMIN_USERNAME':'admin','BI_WORKER_ENABLED':'false','HOST':'127.0.0.1','PORT':'0','DATABASE_URL':'','BREVO_API_KEY':'','EXOTEL_ENABLED':'false'}
- server=subprocess.Popen(['node','server.mjs'],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+ env={**{k:v for k,v in os.environ.items() if not k.startswith(('BI_','BREVO_','EXOTEL_','TRANSCRIPTION_','SUPABASE_','VERCEL','DATABASE_URL','COOKIE_SECURE','CRON_SECRET','OPENAI_','VAPID_'))},'BI_DATABASE_MODE':'sqlite','BI_DB_PATH':temp+'/test.db','BI_DATA_DIR':temp,'BI_ADMIN_PASSWORD':pwd,'BI_ADMIN_USERNAME':'admin','BI_WORKER_ENABLED':'false','HOST':'127.0.0.1','PORT':'0','DATABASE_URL':'','BREVO_API_KEY':'test-only','BREVO_SENDER_EMAIL':'sender@example.test','EXOTEL_ENABLED':'false'}
+ server=subprocess.Popen(['node','--import','./tests/mock-brevo.mjs','server.mjs'],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
  try:
   for line in server.stdout:
    match=re.search(r'http://127\.0\.0\.1:\d+',line)
@@ -50,6 +50,22 @@ with tempfile.TemporaryDirectory(prefix='bi-ui-') as temp:
    check_width('Admin dashboard',390)
    menu();expect(page.locator('#mobile-menu [data-action="nav:team"]')).to_be_visible()
    page.locator('#mobile-menu [data-action="nav:team"]').click()
+   # Check onboarding through the actual mobile form using the mock provider.
+   self_user=ctx.request.get(base+'/api/me').json()
+   updated=ctx.request.patch(base+'/api/users/'+str(self_user['id']),data={'email':'admin@example.test'});assert updated.status==200,updated.text()
+   create=page.locator('form[data-form=newuser]');create.wait_for()
+   create.locator('[name=name]').fill('New Mobile Employee')
+   create.locator('[name=username]').fill('newinvite')
+   create.locator('[name=email]').fill('newinvite@example.test')
+   create.locator('[name=team_id]').select_option(str(team.json()['id']))
+   assert create.locator('[name=invite]').is_checked()
+   create.locator('button.primary').click()
+   expect(page.locator('section[role=status]').filter(has_text='Account created')).to_contain_text('newinvite')
+   expect(page.locator('section[role=status]').filter(has_text='Account created')).to_contain_text('ACCEPTED')
+   page.locator('[data-action^="accountemail:"]').first.click()
+   page.locator('dialog[open]').get_by_role('button',name='Confirm').click()
+   expect(page.locator('#toast')).to_contain_text('Sign-in details accepted by Brevo')
+
    page.locator(f'[data-action="employeeprofile:{uid}"]').wait_for()
    check_width('Team management',390)
    page.locator(f'[data-action="employeeprofile:{uid}"]').click()

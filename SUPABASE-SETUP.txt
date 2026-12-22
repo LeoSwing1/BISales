@@ -1,4 +1,4 @@
-BI SALES v0.8.0 | Supabase
+BI SALES v0.8.1 | Supabase
 Existing database: npm run db:migrate then npm run db:check. Expect 39 core tables; optional scripts/realtime.sql creates a separate 40th table and private refresh policy. This is additive; no password resets or SQLite fallback. Use verified TLS. Keep existing users and data. Backup and verify before deploy. Do not run db:init again.
 
 For optional push synchronization, reapply scripts/realtime.sql in Supabase SQL Editor after core migration. Existing seven core Vercel variables are unchanged. Verify employee availability, daily submissions and management visibility using separate sessions.

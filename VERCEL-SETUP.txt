@@ -1,5 +1,5 @@
-BI SALES v0.8.0 | Vercel
+BI SALES v0.8.1 | Vercel
 Keep existing seven variables, including BI_PG_CA_BASE64 and CRON_SECRET. See README.md for optional Realtime, Web Push, Exotel and OpenAI variables. Do not add administrator credentials.
-Apply npm run db:migrate locally first; 39 core tables. Deploy main, public output, Node 22, dub1. Verify /api/health version 0.8.0 and login. Daily cron schedules are intentionally limited. Use appropriate commercial plan for business use and more frequent processing.
+Apply npm run db:migrate locally first; 39 core tables. Deploy main, public output, Node 22, dub1. Verify /api/health version 0.8.1 and login. Daily cron schedules are intentionally limited. Use appropriate commercial plan for business use and more frequent processing.
 
 For optional push synchronization, reapply scripts/realtime.sql in Supabase SQL Editor after core migration. Existing seven core Vercel variables are unchanged. Verify employee availability, daily submissions and management visibility using separate sessions.
