@@ -112,3 +112,19 @@ test('44. manager-approved incentive is scoped, unique and not a payout; notific
  assert.equal((await send(first,'/productivity/incentives',b)).status,403);assert.equal((await send(tl,'/productivity/incentives',b)).status,403);assert.equal((await send(admin,'/productivity/incentives',b)).status,201);assert.equal((await send(admin,'/productivity/incentives',b)).status,409);assert.equal((await get(southCookie,'/productivity/incentives?agent_id='+id)).status,404);assert.equal((await get(first,'/productivity/incentives')).data[0].amount_paise,25000);
  const before=await get(first,'/notifications/count');assert.ok(Number.isInteger(before.data.unread));await send(first,'/notifications/read',{});assert.equal((await get(first,'/notifications/count')).data.unread,0);
 });
+
+
+test('45. direct customer entry saves notes, tags and authorized audio without placing a call',async()=>{
+ const b={business:'Direct entry QA',phone:'9876543491',remarks:'Requested a website proposal',classification:'WARM',tags:'Website, Demo',conversation:true,record_consent:true};
+ assert.equal((await send(auditor,'/customer-entries',b)).status,403);
+ assert.equal((await send(agent,'/customer-entries',{...b,conversation:false})).status,400);
+ const r=await send(agent,'/customer-entries',b);assert.equal(r.status,201);assert.ok(r.data.call_id);
+ const l=await get(agent,'/leads/'+r.data.lead_id);assert.equal(l.data.status,'WARM');assert.ok(JSON.parse(l.data.tags).includes('Website'));
+ assert.equal((await get(other,'/leads/'+r.data.lead_id)).status,404);
+ const audio=await send(agent,'/calls/'+r.data.call_id+'/recording-chunk',{upload_id:'b'.repeat(32),total:4,offset:0,type:'audio/wav',name:'test.wav',data:Buffer.from('test').toString('base64')});
+ assert.equal(audio.status,200);assert.equal(audio.data.complete,true);
+ const note=await send(agent,'/customer-entries',{business:'Research only',phone:'9876543492',remarks:'Research notes',conversation:false});
+ assert.equal(note.status,201);assert.equal(note.data.call_id,null);
+ assert.ok((await get(agent,'/leads/'+note.data.lead_id)).data.events.some(e=>e.action==='CUSTOMER_ENTRY_SAVED'));
+ assert.equal((await send(other,'/customer-entries',b)).status,409);
+});
