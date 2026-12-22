@@ -145,3 +145,13 @@ progress{appearance:none;width:100%;height:9px;border:0;border-radius:8px;backgr
  .tablewrap .cell-content>button,.tablewrap .cell-content>.btn{width:100%;max-width:100%;margin-bottom:4px}
  .tablewrap .cell-content>button:last-child,.tablewrap .cell-content>.btn:last-child{margin-bottom:0}
 }
+
+/* Customer entry remains reachable without opening a call. */
+.employee-entry-action{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.employee-entry-action h2{margin:.25rem 0}
+.employee-entry-action p{margin:.25rem 0}
+.customer-entry [data-customer-lookup]{margin:.4rem 0}
+@media(max-width:600px){
+ .employee-entry-action{align-items:stretch;flex-direction:column}
+ .employee-entry-action button,.customer-entry .actions button{min-height:44px}
+}
