@@ -36,3 +36,32 @@ Set BI_VERIFY_URL to the HTTPS origin and run `npm run verify:live`. It checks t
 - Phase 14: Install Flutter and the platform SDKs. Run flutter analyze and build with BI_SALES_ORIGIN set to your HTTPS portal. Configure release signing securely and test on a physical device.
 
 Application rollback does not reverse database migrations. The new tables are additive. Review database compatibility before reverting the application. Never drop production tables as an automatic rollback step.
+
+## Additional recovery and verification
+
+- For an uncertain Exotel request, a supervisor can link an existing provider SID after checking the provider dashboard. The server verifies the account response, both phone numbers and the creation time. The action never initiates a second call. If provider fields do not match, investigate manually.
+- Email operations can requeue a definitively rejected message without a provider ID after the configuration issue is corrected. Uncertain sends require provider-log review first.
+- Web Push retries transient failures up to three attempts with a five-minute minimum delay. Expired subscriptions are removed.
+- Run `npm run verify:realtime` with the same secure environment variables as the authenticated live check. It creates a temporary login, checks a private join and rejects an unissued topic, then signs out. A login may send a security email. This check does not establish end-to-end event delivery. Verify a real change in two sessions separately.
+- The Flutter workspace includes scoped customer search, editing, callback scheduling, inbox and availability controls. Run Flutter analysis and device acceptance on a configured build machine.
+
+## Bounded staging checks
+
+With an approved staging deployment, set `BI_STAGING_URL` to its HTTPS origin and
+`BI_STAGING_CONFIRM=yes`, then run `npm run verify:staging`. The default is 20
+read-only health requests with concurrency 2. Optional limits are
+`BI_STAGING_REQUESTS` (1–100) and `BI_STAGING_CONCURRENCY` (1–10). Results include
+latency percentiles, failures and selected response headers. This is a smoke
+check and does not replace a penetration test or production capacity study.
+
+## Provider and notification recovery
+
+The native associate client offers Exotel only when the server reports it
+configured. A timed-out request leaves its call record open for reconciliation.
+A supervisor should verify the provider SID, matching parties and timestamp
+before linking it. No automatic redial is performed.
+
+Email retry is limited to definitive provider rejection with no provider ID
+and an unchanged active recipient. Investigate uncertain sends in Brevo before
+taking action. Push retries are bounded and may result in a duplicate generic
+notification if a provider accepted a request before the worker stopped.
