@@ -9,3 +9,8 @@ node_modules/
 *.key
 *.crt
 *.cer
+
+# Server secrets
+.env.server
+.env.server.*
+!.env.server.example

@@ -5,3 +5,19 @@ data
 node_modules
 .git
 *.zip
+# Never include local credentials or backups in image layers.
+*.key
+*.pem
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite*
+*.sql.gz
+*.dump
+*.bak
+backups
+**/*.sql
+!schema.postgres.sql
+!schema.sqlite.sql
+!scripts/realtime.sql

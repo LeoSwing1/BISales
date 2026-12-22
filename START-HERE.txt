@@ -1,4 +1,4 @@
-BI SALES v0.7.0 | Existing Supabase + Vercel upgrade
+BI SALES v0.8.2 | Existing Supabase + Vercel upgrade
 1. Back up Supabase; preserve .env, certs and backups. Extract into the existing project root.
 2. npm install
 3. npm test
@@ -11,3 +11,7 @@ Do not run db:init again for an existing account. No new mandatory Vercel variab
 Flutter source is separate and uncompiled. Full production acceptance remains pending.
 
 For optional push synchronization, reapply scripts/realtime.sql in Supabase SQL Editor after core migration. Existing seven core Vercel variables are unchanged. Verify employee availability, daily submissions and management visibility using separate sessions.
+
+Self-hosted server deployment is available with compose.yaml, Caddyfile and .env.server.example.
+See README.md → v0.8.2 self-hosted server for DNS, TLS, Supabase checks and update steps.
+Keep .env.server private. Use one persistent worker instance.

@@ -1,6 +1,78 @@
-# BI Sales by Bharat Infotechs — v0.7.0 productivity and synchronization master
+# BI Sales by Bharat Infotechs — v0.8.2 server hosting
 
-Cumulative update from v0.6.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
+Cumulative update from v0.7.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
+
+
+## v0.8.2 — self-hosted server
+
+The project includes a Docker Compose deployment with Caddy HTTPS, a persistent Node worker and Supabase PostgreSQL. Vercel remains supported. The application container exposes no public port and uses a read-only filesystem. Database records stay in Supabase.
+
+### Deploy on a Linux server
+
+1. Install Docker Engine and the Docker Compose plugin. Point a domain such as `sales.yourdomain.com` to the server's public IP. Allow inbound TCP 80 and 443, and UDP 443 if desired. Check for existing services using these ports.
+2. Obtain the reviewed repository version and enter the web project root. Copy `.env.server.example` to `.env.server`. Set `BI_DOMAIN`, matching `BI_PUBLIC_URL`, your Supabase `DATABASE_URL` and the official CA configuration if required. Add your verified Brevo sender and API key. Keep this file private and out of Git. Percent-encode special characters in the database password. Quote values containing dollar signs with single quotes in the Compose env file.
+3. Back up your existing Supabase data. Build and check configuration:
+
+```bash
+chmod 600 .env.server
+docker compose --env-file .env.server build app
+docker compose --env-file .env.server run --rm --no-deps app npm run server:check
+docker compose --env-file .env.server run --rm --no-deps app npm run db:check
+```
+
+4. If the existing schema needs an update, run the additive migration once. The server runtime does not migrate production automatically.
+
+```bash
+docker compose --env-file .env.server run --rm --no-deps app npm run db:migrate
+docker compose --env-file .env.server up -d
+docker compose --env-file .env.server ps
+docker compose --env-file .env.server logs --tail=100 app proxy
+```
+
+5. Open your HTTPS domain and verify `/api/health`. Sign in as administrator, check Settings → Server runtime and Integration centre. Register the administrator email and send an authorized test email from Email operations. Check provider delivery. Existing accounts and passwords remain intact.
+
+Use `db:init` only for a genuinely new database with temporary bootstrap credentials in a protected environment. Remove those credentials afterward. Keep one persistent worker instance. The default Docker network is `172.30.80.0/24`. If it conflicts, change `BI_NETWORK_SUBNET` and `BI_PROXY_IP` together to an unused subnet and an address within it. The app trusts forwarded addresses only from the configured proxy. With an existing reverse proxy, configure its direct IP in `BI_TRUSTED_PROXY_IPS` and use a matching HTTPS origin. Self-hosted login location is unavailable unless a trusted location integration is added.
+
+### Updates and recovery
+
+Back up Supabase before updates. Pull the reviewed version, rebuild, run the configuration and database checks, apply any required additive migration, then run `docker compose --env-file .env.server up -d`. Keep the previous image and source revision for rollback. Database changes may require a separate recovery plan. Caddy certificate state is kept in named volumes. Monitor worker status and container logs. The included proxy needs a publicly resolvable domain for automatic certificates.
+
+The worker processes queued mail and provider jobs every 30 seconds by default. Housekeeping runs at most every five minutes after a successful cycle. Each job handles failures independently. Provider configuration and real delivery still require verification.
+
+## v0.8.1 — employee onboarding email
+
+- New employee messages include their username and role. Secure invitations include a single-use password setup link. Temporary passwords are never emailed.
+- Creating an account immediately queues an alert for each active administrator with a registered email. Account creation reports missing administrator addresses and provider outcomes.
+- Team & users includes Send username for existing accounts and Send setup link for password activation. These actions require administrator access.
+- Register the administrator's email in Team & users and the employee's unique email before creating accounts. Verify BREVO_API_KEY, BREVO_SENDER_EMAIL and BI_PUBLIC_URL in Vercel. Review Email operations for QUEUED, FAILED, UNCERTAIN, ACCEPTED or DELIVERED. Acceptance alone does not establish delivery. Use Check delivery for provider events and review Brevo logs for uncertain sends.
+- Existing accounts are not emailed automatically on deployment. Use Send username or Send setup link for the affected employee after checking the address. The latter replaces any unused welcome link. No new database migration or environment variable is required.
+
+## v0.8.0 — mobile sales workspace and follow-up agenda
+
+- Role-aware bottom navigation, responsive records and full workspace menu on mobile; desktop retains its full sidebar.
+- The mobile calling workspace includes quick callback scheduling in India Standard Time (regardless of the device time zone), collapsible customer details, explicit server-save status and draft protection on navigation.
+- Follow-ups are retrieved from the server, scoped to the current user or team/management authority. Open callbacks can be filtered by overdue, today and upcoming; opted-out and closed leads are excluded.
+- Administrators can update existing staff names and phone numbers through an audited, narrowly scoped profile endpoint. Role, team, credentials and email changes remain separate.
+- Existing daily targets, tagging, notes, audit, productivity, integration and notification features remain available. No new environment variables or database schema changes are required for v0.8.0. If earlier migrations have not been applied, follow the existing upgrade procedure.
+- This is a responsive web/PWA update, not a compiled Flutter mobile release. Native installation still requires the browser's permission and support. If the browser cannot offer a native prompt, choose Install BI Sales in the workspace menu for the appropriate manual instructions.
+- Mobile smoke test: install Python Playwright and Chromium, then run `python tests/ui-mobile-smoke.py` from the web root (optionally set `BI_TEST_CHROMIUM` to an existing Chromium executable). It starts a local server using a temporary synthetic SQLite database, never the production database or credentials. The smoke test verifies role navigation, admin profile editing, associate call drafting and completion, IST callbacks and the mobile layout at 320/390/768 pixels plus desktop at 1440 pixels. Node 22 is the production target; live provider and physical-device acceptance remain separate.
+
+## v0.7.1 — integration readiness and daily exports
+
+- Admin Settings now includes a read-only **Integration centre**. It checks server configuration (not secret values), the active database connection, optional Realtime schema objects and Web Push dependency, and counts queued/accepted/delivered/failed/uncertain emails, pending provider jobs, transcription jobs and users missing email addresses. A configured provider is not a verified provider.
+- Run the following from the web project root to check local configuration without revealing any credentials:
+
+~~~cmd
+npm run env:check
+npm run db:check
+npm test
+~~~
+
+- Use the existing Vercel project settings to retain all working credentials. No new production environment variables are required. Missing optional features are explicitly distinguished from invalid or missing configuration. Setting up integration credentials remains separate from the actual delivery and provider verification.
+- My/Team productivity includes an authenticated, date-scoped CSV download. Associates see only their own rows, TLs their team's rows, managers/admins the authorized organization rows. Exports contain operational counters and submission state, not free-text notes, session identifiers, or current device signals. Spreadsheet formulas are escaped.
+- The optional Web Push dependency tree is now represented in the lockfile; a clean npm install is supported. Node 22 remains the production target.
+- No database schema change in v0.7.1. Existing v0.7.0 data, account credentials, email queues, recording storage and mobile source remain unchanged. This update does not activate paid integrations or change scheduled jobs. Full live acceptance still requires access to the actual Vercel and Supabase projects, and an authorized test of provider delivery.
+- The exposed historical Brevo key should be revoked/rotated in Brevo; update its existing Vercel Secret through the dashboard. Do not paste new API keys into GitHub, reports or chat.
 
 ## Upgrade the current Windows project
 
@@ -22,11 +94,11 @@ The final check should show **All 39 BI Sales tables are present.** Four new add
 ```cmd
 git add .
 git status
-git commit -m "BI Sales v0.7.0 - Productivity and live synchronization"
+git commit -m "BI Sales v0.8.1 - Employee onboarding email"
 git push origin main
 ```
 
-4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.7.0, then test login with admin and associate accounts. Do not add permanent administrator credentials.
+4. Vercel: existing project, Other framework, public output, npm install, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns version 0.8.1, then test login with admin and associate accounts. Do not add permanent administrator credentials.
 
 ## v0.7.0 productivity changes
 
@@ -41,14 +113,14 @@ git push origin main
 
 ### Acceptance checklist
 1. Run `npm test` (71 tests); apply the migration and check all 39 core tables before deployment.
-2. On Vercel check `/api/health` reports `0.7.0`. Open admin and associate sessions in separate browser profiles/devices.
+2. On Vercel check `/api/health` reports `0.8.1`. Open admin and associate sessions in separate browser profiles/devices.
 3. Associate sets On break. Supervisor sees the change automatically. Sign in on a second device and verify two recent signals; log out there and verify history, not a guessed logout on the first device.
 4. Complete two connected calls to one customer: daily distinct target increments once; hourly completed attempts count twice. Open a call and try daily submission (blocked), complete it, submit notes, and confirm supervisor detail view and calendar.
 5. Assign or reassign a lead, change a tag and mark notifications read. Verify the other session updates without losing entered form content. Use `scripts/realtime.sql` and the two optional public Realtime variables below for event-driven refresh; fallback polling is not push.
 6. Test Brevo scheduled queue and recipient delivery. Verify an approved absence is not treated as a missed daily target. The dashboard's zero-activity flags require managerial review.
 
 ### Test scope and limitations
-All 71 Node tests passed locally on Node 22.16.0, including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
+The earlier v0.7.0 release had 71 Node tests passing on Node 22.16.0; this v0.7.1 update passed 77 tests on Node 24.24.0 (Node 22 remains the supported production runtime), including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
 
 ## What was added and what is still pending
 
