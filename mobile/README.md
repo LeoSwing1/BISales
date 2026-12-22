@@ -32,3 +32,8 @@ flutter build apk --release --dart-define=BI_SALES_ORIGIN=https://sales.example.
 ```
 
 Run `flutter analyze` and configure release signing on a trusted Flutter build machine before distributing. The source has not been compiled or tested on a physical device in this environment.
+
+The associate workspace also includes paginated customer search, customer
+editing and tags, callback scheduling in IST, a notification inbox, availability
+controls and optional Exotel click-to-call when the server enables it.
+Provider timeouts leave an open record for supervisor reconciliation.
