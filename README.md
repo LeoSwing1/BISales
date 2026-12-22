@@ -1,7 +1,43 @@
-# BI Sales by Bharat Infotechs — v0.8.1 employee email delivery
+# BI Sales by Bharat Infotechs — v0.8.2 server hosting
 
 Cumulative update from v0.7.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
 
+
+## v0.8.2 — self-hosted server
+
+The project includes a Docker Compose deployment with Caddy HTTPS, a persistent Node worker and Supabase PostgreSQL. Vercel remains supported. The application container exposes no public port and uses a read-only filesystem. Database records stay in Supabase.
+
+### Deploy on a Linux server
+
+1. Install Docker Engine and the Docker Compose plugin. Point a domain such as `sales.yourdomain.com` to the server's public IP. Allow inbound TCP 80 and 443, and UDP 443 if desired. Check for existing services using these ports.
+2. Obtain the reviewed repository version and enter the web project root. Copy `.env.server.example` to `.env.server`. Set `BI_DOMAIN`, matching `BI_PUBLIC_URL`, your Supabase `DATABASE_URL` and the official CA configuration if required. Add your verified Brevo sender and API key. Keep this file private and out of Git. Percent-encode special characters in the database password. Quote values containing dollar signs with single quotes in the Compose env file.
+3. Back up your existing Supabase data. Build and check configuration:
+
+```bash
+chmod 600 .env.server
+docker compose --env-file .env.server build app
+docker compose --env-file .env.server run --rm --no-deps app npm run server:check
+docker compose --env-file .env.server run --rm --no-deps app npm run db:check
+```
+
+4. If the existing schema needs an update, run the additive migration once. The server runtime does not migrate production automatically.
+
+```bash
+docker compose --env-file .env.server run --rm --no-deps app npm run db:migrate
+docker compose --env-file .env.server up -d
+docker compose --env-file .env.server ps
+docker compose --env-file .env.server logs --tail=100 app proxy
+```
+
+5. Open your HTTPS domain and verify `/api/health`. Sign in as administrator, check Settings → Server runtime and Integration centre. Register the administrator email and send an authorized test email from Email operations. Check provider delivery. Existing accounts and passwords remain intact.
+
+Use `db:init` only for a genuinely new database with temporary bootstrap credentials in a protected environment. Remove those credentials afterward. Keep one persistent worker instance. The default Docker network is `172.30.80.0/24`. If it conflicts, change `BI_NETWORK_SUBNET` and `BI_PROXY_IP` together to an unused subnet and an address within it. The app trusts forwarded addresses only from the configured proxy. With an existing reverse proxy, configure its direct IP in `BI_TRUSTED_PROXY_IPS` and use a matching HTTPS origin. Self-hosted login location is unavailable unless a trusted location integration is added.
+
+### Updates and recovery
+
+Back up Supabase before updates. Pull the reviewed version, rebuild, run the configuration and database checks, apply any required additive migration, then run `docker compose --env-file .env.server up -d`. Keep the previous image and source revision for rollback. Database changes may require a separate recovery plan. Caddy certificate state is kept in named volumes. Monitor worker status and container logs. The included proxy needs a publicly resolvable domain for automatic certificates.
+
+The worker processes queued mail and provider jobs every 30 seconds by default. Housekeeping runs at most every five minutes after a successful cycle. Each job handles failures independently. Provider configuration and real delivery still require verification.
 
 ## v0.8.1 — employee onboarding email
 

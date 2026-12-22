@@ -1,0 +1,46 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env.server
+    environment:
+      BI_SELF_HOSTED: "true"
+      BI_DATABASE_MODE: postgres
+      BI_WORKER_ENABLED: "true"
+      BI_TRUSTED_PROXY_IPS: ${BI_PROXY_IP:-172.30.80.2}
+      HOST: 0.0.0.0
+      PORT: "3000"
+      COOKIE_SECURE: "true"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    stop_grace_period: 30s
+    networks: [sales]
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      BI_DOMAIN: ${BI_DOMAIN:?Set BI_DOMAIN in .env.server}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      sales:
+        ipv4_address: ${BI_PROXY_IP:-172.30.80.2}
+networks:
+  sales:
+    ipam:
+      config:
+        - subnet: ${BI_NETWORK_SUBNET:-172.30.80.0/24}
+volumes:
+  caddy_data:
+  caddy_config:

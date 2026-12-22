@@ -48,6 +48,9 @@ with tempfile.TemporaryDirectory(prefix='bi-ui-') as temp:
    user=ctx.request.post(base+'/api/users',data={'name':'UI associate','username':'uiassociate','role':'ASSOCIATE','team_id':team.json()['id'],'password':pwd});assert user.status==201,user.text()
    uid=user.json()['id']
    check_width('Admin dashboard',390)
+   menu();page.locator('#mobile-menu [data-action="nav:settings"]').click()
+   expect(page.get_by_text('Server runtime',exact=True)).to_be_visible()
+   expect(page.get_by_text('Background worker · Disabled')).to_be_visible()
    menu();expect(page.locator('#mobile-menu [data-action="nav:team"]')).to_be_visible()
    page.locator('#mobile-menu [data-action="nav:team"]').click()
    # Check onboarding through the actual mobile form using the mock provider.
