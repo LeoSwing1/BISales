@@ -43,6 +43,28 @@ with sync_playwright() as playwright:
         actions = page.locator("#mobile-menu .mobile-menu-links button").evaluate_all(
             "(buttons) => buttons.map(button => button.dataset.action)"
         )
+        if width < 800:
+            page.get_by_role("button", name="Open workspace menu").click()
+            menu = page.locator("#mobile-menu .mobile-menu-links")
+            geometry = menu.evaluate("""element => ({
+                display: getComputedStyle(element).display,
+                overflow: element.scrollWidth - element.clientWidth,
+                buttons: Array.from(element.querySelectorAll("button")).map(button => {
+                    const label = button.querySelector("span:nth-child(2)");
+                    const rect = button.getBoundingClientRect();
+                    return {width: rect.width, height: rect.height,
+                            labelWidth: label.getBoundingClientRect().width,
+                            labelHeight: label.getBoundingClientRect().height,
+                            lineHeight: parseFloat(getComputedStyle(label).lineHeight)};
+                })
+            })""")
+            if geometry["display"] != "grid" or geometry["overflow"] > 1:
+                failures.append(f"{width}: workspace menu layout or horizontal overflow")
+            for item in geometry["buttons"]:
+                if item["width"] < 100 or item["labelWidth"] < 20 or item["labelHeight"] > 3 * item["lineHeight"] + 2 or item["height"] > 100:
+                    failures.append(f"{width}: collapsed menu item {item}")
+            page.locator("#mobile-menu .mobile-menu-links button").last.scroll_into_view_if_needed()
+            page.locator("#mobile-menu [data-action=closemenu]").click()
         for action in actions:
             try:
                 if width < 800:
@@ -79,3 +101,4 @@ with sync_playwright() as playwright:
 for failure in failures:
     print(failure, file=sys.stderr)
 sys.exit(bool(failures))
+
