@@ -199,3 +199,39 @@ test('51. runtime diagnostics are restricted to administrators',async()=>{
  assert.equal((await get(agent,'/runtime')).status,403);assert.equal((await get(null,'/runtime')).status,401);
  const n=await get(agent,'/notifications/count');assert.equal(typeof n.data.latest,'number');assert.equal(typeof n.data.unread,'number');
 });
+
+
+test('employee saves a customer with three fields without opening a call',async()=>{
+ const r=await send(agent,'/leads',{phone:'9999990123',business:'Three Field Customer',requirement:'Services: retail. Requirement: website. Client overview: interested.'});
+ assert.equal(r.status,201);
+ const saved=await get(agent,'/leads/'+r.data.id);
+ assert.equal(saved.status,200);
+ assert.equal(saved.data.business,'Three Field Customer');
+ assert.match(saved.data.requirement,/Requirement: website/);
+ assert.equal(Number(saved.data.eligible),0);
+ assert.equal(saved.data.calls.length,0);
+ assert.equal((await get(other,'/leads/'+r.data.id)).status,404);
+});
+
+
+test('daily reports respect coordinator scope and expose delivery health to admins only',async()=>{
+ const north=(await get(admin,'/teams')).data.find(t=>t.name==='Team North').id;
+ const r=await send(admin,'/users',{username:'northcoord',name:'North Coordinator',email:'northcoord@example.test',role:'TL',team_id:north,password:pwd});
+ assert.equal(r.status,201);
+ assert.equal((await get(agent,'/reports/delivery-health')).status,403);
+ assert.equal((await send(admin,'/email/run',{})).status,200);
+ const health=await get(admin,'/reports/delivery-health');
+ assert.equal(health.status,200);
+ assert.equal(health.data.window_days,7);
+ assert.ok(health.data.states.some(x=>x.kind==='TEAM_DAILY_SUMMARY'));
+ const {DatabaseSync}=await import('node:sqlite');
+ const db=new DatabaseSync(join(dir,'test.db'),{readOnly:true});
+ try{
+  const reports=db.prepare("SELECT id,message FROM email_outbox WHERE user_id=? AND kind='TEAM_DAILY_SUMMARY'").all(r.data.id);
+  assert.ok(reports.length>0);
+  assert.ok(reports.every(x=>x.message.includes('Your assigned team')&&!x.message.includes('All teams')));
+  await send(admin,'/email/run',{});
+  const count=db.prepare("SELECT count(*) n FROM email_outbox WHERE user_id=? AND kind='TEAM_DAILY_SUMMARY'").get(r.data.id).n;
+  assert.equal(count,reports.length);
+ }finally{db.close()}
+});
