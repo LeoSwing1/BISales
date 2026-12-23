@@ -1,7 +1,8 @@
 import http from 'node:http';
 import {productivity} from './productivity.mjs';
 import {generateInsight,insightsEnabled} from './insights.mjs';
-import {pushService} from './push.mjs';
+import {pushService,pushConfig} from './push.mjs';
+import {integrationReadiness} from './integration-readiness.mjs';
 import {realtimeConfig} from './realtime.mjs';
 import {expansion} from './expansion.mjs';
 import {loginDetails,loginMessage} from './login-security.mjs';
@@ -116,6 +117,10 @@ if(await prod.handle(req,res,u,p,m,url))return;
 if(await expand(req,res,u,p,m,url))return;
 if(await ops.route(req,res,u,p,m,url))return;
 if(p==='/api/logout'&&m==='POST'){const token=(req.headers.cookie||'').match(/bi_session=([a-f0-9]+)/)?.[1];if(token){await tx(async()=>{await prod.endSession(u,hash(token));await run('DELETE FROM push_subscriptions WHERE session_hash=? AND user_id=?',hash(token),u.id);await run('DELETE FROM sessions WHERE token=?',hash(token));});}res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
+if(p==='/api/admin/integration-readiness'&&m==='GET'){
+ check(u.role==='ADMIN','Admin only',403);
+ return json(res,200,await integrationReadiness({one,q,databaseMode,brevoConfigured,exotelEnabled,transcriptionEnabled,realtimeConfig,pushConfig,insightsEnabled}));
+}
 if(p==='/api/me'&&m==='GET')return json(res,200,{...safeUser(u),exotel:!!exotelEnabled(),transcription:!!transcriptionEnabled(),database:databaseMode,brevo:brevoConfigured()});
 if(p==='/api/password'&&m==='POST'){const b=await input(req);check(pwOK(String(b.old||''),u.pass),'Incorrect current password');check(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,'Use 12–128 characters');await tx(async()=>{await run('UPDATE users SET pass=? WHERE id=?',pwHash(b.password),u.id);await run('DELETE FROM sessions WHERE user_id=?',u.id);await run('DELETE FROM push_subscriptions WHERE user_id=?',u.id);await run('DELETE FROM password_tokens WHERE user_id=?',u.id);await run("UPDATE email_outbox SET status='CANCELLED',updated_at=? WHERE user_id=? AND kind IN ('RESET','WELCOME') AND status='QUEUED'",now(),u.id);await mail.queue(u.id,'SECURITY',randomBytes(16).toString('hex'),'Password changed','Your BI Sales password was changed. Contact your administrator if unexpected.')});res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
 // Daily targets are measured on distinct connected customers with completed dispositions, IST.
