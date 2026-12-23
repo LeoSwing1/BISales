@@ -148,3 +148,20 @@ progress{appearance:none;width:100%;height:9px;border:0;border-radius:8px;backgr
  .mobile-nav .unread-count{position:absolute;top:1px;right:4px}
 }
 @media(max-width:360px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the employee's daily entry on one screen. */
+.quick-entry{max-width:680px;margin:0 auto 16px}
+.quick-entry h1{margin:4px 0 6px}
+.quick-entry form{margin-top:18px}
+.quick-entry .fields{grid-template-columns:minmax(0,1fr)}
+.quick-entry .actions .primary{min-height:48px;min-width:160px}
+.quick-entry .entry-extra{background:#faf8ff}
+.quick-links{max-width:680px;margin:0 auto 16px}
+.extra-nav summary{cursor:pointer;padding:12px 10px;font-size:13px;color:inherit}
+.extra-nav button{width:100%}
+@media(max-width:800px){
+ .quick-entry .actions .primary{width:100%}
+ .mobile-menu .extra-nav{grid-column:1/-1}
+ .mobile-menu .extra-nav button{margin:4px 0}
+ .quick-links .flow-actions button{flex:1 1 auto}
+}
