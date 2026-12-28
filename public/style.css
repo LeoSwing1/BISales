@@ -165,3 +165,37 @@ progress{appearance:none;width:100%;height:9px;border:0;border-radius:8px;backgr
  .mobile-menu .extra-nav button{margin:4px 0}
  .quick-links .flow-actions button{flex:1 1 auto}
 }
+
+/* Workspace navigation and compact, accessible account actions */
+.entry-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.entry-heading h1{margin:0}
+.text-action{border:0;background:transparent;color:#2656b7;padding:8px 0;min-height:40px}
+.workspace-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;align-items:start}
+.tool-section{min-width:0}
+.tool-section h2{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:700}
+.tool-list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tool-link{display:flex;width:100%;justify-content:flex-start;text-align:left;border:0;border-radius:0;min-height:48px;padding:10px 14px;gap:12px;font-weight:600}
+.tool-link+.tool-link{border-top:1px solid var(--line)}
+.tool-link .nav-icon{color:#526987;flex:0 0 20px}
+.tool-arrow{margin-left:auto;color:#64748b;font-size:20px}
+.home-panel,.profile-panel{max-width:900px}
+.home-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.home-actions button{min-height:42px}
+.onboarding-guide{max-width:680px;margin:0 auto 12px;padding:14px 16px;background:#eef4ff;border:1px solid #d9e5fa;border-radius:12px;color:#203553}
+.onboarding-guide h2{margin:0}
+.onboarding-guide ol{margin:6px 0;padding-left:22px;line-height:1.6}
+.profile-panel .home-actions{border-top:1px solid var(--line);padding-top:14px}
+.desktop-sidebar .nav button{gap:10px}
+.desktop-sidebar .asidefoot{color:#aebed6}
+@media(max-width:800px){
+ .workspace-tools{grid-template-columns:minmax(0,1fr);gap:18px}
+ .home-actions button{flex:1 1 auto;min-height:44px}
+ .entry-heading .text-action{min-height:44px}
+ .tool-link{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+.quick-entry .tag-options .row{gap:6px;margin-top:6px}
+.quick-entry .tag-options button{font-size:12px;padding:6px 10px;border-radius:20px;min-height:36px}
+.quick-entry .tag-options button.selected{background:#e8efff;border-color:#9db7f4;color:#214ba1}
