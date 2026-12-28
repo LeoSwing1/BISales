@@ -1,9 +1,8 @@
-BI Sales v0.7.1 - local test run
-Date (UTC): 2026-12-28T17:14:05Z
+BI Sales v0.7.2 - local test run
+Date (UTC): 2026-12-28T17:59:03Z
 Node: v22.24.0   npm: 10.9.9
-Command: npm ci && npm test   (node --test tests/*.test.mjs)
-Backend: SQLite test instance plus mocked providers. No provider requests were made.
-Baseline on main @ 523116c: 86 tests, 84 pass, 2 fail.
+Command: npm ci && npm test
+Baseline on feature/bi-sales-enterprise-upgrade: 116 tests, 116 pass.
 
 ok 1 - the authentication gate exists exactly once
 ok 2 - only the documented routes are reachable without a session
@@ -14,119 +13,135 @@ ok 6 - state-changing requests are checked against a same-origin header
 ok 7 - session cookies stay HttpOnly, SameSite=Strict and Secure in production
 ok 8 - responses carry the expected security headers
 ok 9 - the readiness endpoint is restricted to administrators
-ok 10 - quick customer entry requires only number, name and notes
-ok 11 - every optional customer field stays available without blocking the save
-ok 12 - recording capture documents permission and never initiates a call
-ok 13 - conversation entry reuses the same contract and offers recording mode
-ok 14 - daily target panel still reports distinct connected customers
-ok 15 - one quick-tag catalogue serves every entry screen
-ok 16 - both entry screens offer the full catalogue, grouped by question
-ok 17 - an administrator tag catalogue overrides the defaults everywhere
-ok 18 - package-lock.json covers every declared dependency so npm ci can install
-ok 19 - node version is pinned consistently for the serverless runtime
-ok 20 - .env.example documents every variable production reads, with placeholders only
-ok 21 - .env.example contains no credential-shaped values
-ok 22 - vercel.json keeps the security headers and authenticated cron schedules
-ok 23 - the api rewrite only forwards safe route names
-ok 24 - gitignore keeps secrets and local data out of the repository
-ok 25 - invited employee receives generated username, sets password and completes onboarding
-ok 26 - realtime exposes only the project legacy anon key, rejects service-role and foreign origins
-ok 27 - push subscription validates provider hosts and keys, rejects arbitrary destinations
-ok 28 - AI suggestion response is bounded and cannot mark an approved sale
-ok 29 - function liveness works even when database startup is unavailable
-ok 30 - PWA installer waits for user gesture and hides after accepted native prompt
-ok 31 - readiness endpoint is restricted to admins and reads the active database
-ok 32 - every check reports one of the five published states
-ok 33 - readiness distinguishes configuration from live verification and redacts secrets
-ok 34 - partial realtime setup reads as configured, not as working or disabled
-ok 35 - a provider rejection is reported as failed rather than unverified
-ok 36 - an unreachable database is reported on the page instead of raising
-ok 37 - disabled optional integrations are never described as working
-ok 38 - sign-in location is approximate, only accepted from Vercel runtime, and device is summarized
-ok 39 - invitation and reset: hash only, single use, revokes sessions, queues activation
-ok 40 - duplicate queue, concurrent claim, provider uncertainty, escaped markup
-ok 41 - database rate limit persists across service instances and email change invalidates recovery
-ok 42 - follow-up reminder cancels stale callbacks
-ok 43 - provider delivery lookup only trusts matching message and recipient
-ok 44 - cloud mode requires a URL and does not silently fall back
-ok 45 - pooler URI parsing, encoded password and verified TLS
-ok 46 - reject placeholders and insecure remote TLS, without leaking credentials
-ok 47 - transaction pooler setup is scoped, committed and released
-ok 48 - failed queries roll back, release, and keep the original error
-ok 49 - SQLite parameter and tag query translation
-ok 50 - inline CA works without a certificate file and preserves strict TLS
-ok 51 - invalid inline CA fails closed and diagnostics do not expose values
-ok 52 - legacy missing certificate path still fails closed
-ok 53 - IST day boundaries and leap-day validation
-ok 54 - additive upgrade preserves old CRM rows; scheduled performance and overdue-call emails deduplicate
-ok 55 - productivity UI exposes explicit availability, team comparison, safe live updates and daily report controls
-ok 56 - one-time setup creates hashed admin and repeated runs do not reset credentials
-ok 57 - serverless handler fails closed with JSON instead of exiting on missing database mode
-ok 58 - Vercel parsed JSON and Node streamed JSON produce identical inputs
-ok 59 - invalid and oversized parsed JSON are rejected
-ok 16 - tests/startup-ui.test.mjs
-ok 61 - 1. authentication, team accounts, role enforcement
-ok 62 - 2. lead import, normalized duplicate detection, team isolation
-ok 63 - 3. mandatory call lock and eligibility
-ok 64 - 4. live notes, details, classification and follow-up
-ok 65 - 5. private recording upload, range playback, cross-team protection
-ok 66 - 6. audit scores, quality tags and mentions
-ok 67 - 7. unsuccessful calls, DNC and sale approval permissions
-ok 68 - 8. dashboard scope, session revocation and cross-origin protection
-ok 69 - 9. manager and TL scope, assignment and call restrictions
-ok 70 - 10. bulk allocation is role scoped and protects open calls
-ok 71 - 11. verified sale, monthly target, commission and CSV reports
-ok 72 - 12. reminders are idempotent, scoped and disappear after rescheduling
-ok 73 - 13. transcript requires consent, configured provider and call access
-ok 74 - 14. concurrent call attempts cannot open duplicate records
-ok 75 - 15. operational queue filters by eligibility, stage, schedule and role
-ok 76 - 16. initial HTML has visible startup content and serves cache-busted assets
-ok 77 - 17. structured intake validates evidence, captures services and blocks duplicate data
-ok 78 - 18. campaigns enforce roles, pause dialling and preserve original call script
-ok 79 - 19. critical coaching requires independent reviewer, acknowledgement and closure
-ok 80 - 20. communications are consented drafts and explicit external-send records only
-ok 81 - 21. commission payouts require manager and cannot be recorded twice
-ok 82 - 22. speaker review keeps original transcript and prohibits unverified mono identity
-ok 83 - 23. health endpoint and restricted campaign visibility
-ok 84 - 24. structured prospect clearance requires documented supervisor review after intake
-ok 85 - 25. Brevo send requires consent and scope, stores acceptance and blocks duplicate requests
-ok 86 - 26. Brevo errors distinguish definite refusal from uncertain acceptance
-ok 87 - 27. employee email invitation, restricted outbox, forgot-password generic response
-ok 88 - 28. admin can update registered staff email; assignment queues notification
-ok 89 - 29. full forgot-password HTTP workflow resets password, creates a new session and rejects reused links
-ok 90 - 30. customer email delivery lookup requires authorized actor and records provider event
-ok 91 - 31. daily targets scoped, distinct connections, saved drafts and status tags
-ok 92 - 32. mobile recording chunks persist and are private
-ok 93 - 33. prior weekday activity alerts deduplicate across repeated job runs
-ok 94 - 34. successful sign-ins queue distinct immediate security emails, missing email is visible, history is scoped
-ok 95 - 35. splash screen and original branding assets are served
-ok 96 - 36. one-step sales desk opens a contact and call atomically, blocks duplicate and unauthorized calls, saves classification and synchronizes manager totals
-ok 97 - 37. PWA manifest and service worker use official icons and no CRM cache
-ok 98 - 38. command centre scoped counts and approved client receipts with duplicate and overpayment protection
-ok 99 - 39. supervisor audit assignment, team isolation and provider jobs disabled by default
-ok 100 - 40. custom tag catalogue and approved workday exceptions stay server-scoped
-ok 101 - 41. AI review requires authorization and configured provider, with cross-team access protection
-ok 102 - 42. productivity presence is session-scoped; availability shared across devices; logout preserves history
-ok 103 - 43. end-of-day submission is server calculated, blocks open call, preserves distinct totals and historical target
-ok 104 - 44. manager-approved incentive is scoped, unique and not a payout; notification counter matches server
-ok 105 - 45. direct customer entry saves notes, tags and authorized audio without placing a call
-ok 106 - management client reviews are private, version-bound and preserve history
-ok 107 - an administrator sees exactly the required section hierarchy, in order
-ok 108 - integration readiness is reachable from navigation, and only by an administrator
-ok 109 - every role keeps one consistent hierarchy: no item moves section by role
-ok 110 - ASSOCIATE has a complete, nonduplicated section hierarchy on desktop and mobile
-ok 111 - TL has a complete, nonduplicated section hierarchy on desktop and mobile
-ok 112 - MANAGER has a complete, nonduplicated section hierarchy on desktop and mobile
-ok 113 - AUDITOR has a complete, nonduplicated section hierarchy on desktop and mobile
-ok 114 - ADMIN has a complete, nonduplicated section hierarchy on desktop and mobile
-ok 115 - detail pages highlight their parent section and expand it
-ok 116 - customer entry retains tags, recording consent and server save
+ok 10 - [data-ui="ledger"] meets WCAG AA for normal text everywhere
+ok 11 - [data-ui="signal"] meets WCAG AA for normal text everywhere
+ok 12 - [data-ui="floor"] meets WCAG AA for normal text everywhere
+ok 13 - status colours stay distinguishable from one another
+ok 14 - a severity is never carried by colour alone
+ok 15 - no surface stays light when the theme is dark
+ok 16 - a message never covers the bottom navigation on a phone
+ok 17 - quick customer entry requires only number, name and notes
+ok 18 - every optional customer field stays available without blocking the save
+ok 19 - recording capture documents permission and never initiates a call
+ok 20 - conversation entry reuses the same contract and offers recording mode
+ok 21 - daily target panel still reports distinct connected customers
+ok 22 - one quick-tag catalogue serves every entry screen
+ok 23 - both entry screens offer the full catalogue, grouped by question
+ok 24 - an administrator tag catalogue overrides the defaults everywhere
+ok 25 - package-lock.json covers every declared dependency so npm ci can install
+ok 26 - node version is pinned consistently for the serverless runtime
+ok 27 - .env.example documents every variable production reads, with placeholders only
+ok 28 - .env.example contains no credential-shaped values
+ok 29 - vercel.json keeps the security headers and authenticated cron schedules
+ok 30 - the api rewrite only forwards safe route names
+ok 31 - gitignore keeps secrets and local data out of the repository
+ok 32 - invited employee receives generated username, sets password and completes onboarding
+ok 33 - realtime exposes only the project legacy anon key, rejects service-role and foreign origins
+ok 34 - push subscription validates provider hosts and keys, rejects arbitrary destinations
+ok 35 - AI suggestion response is bounded and cannot mark an approved sale
+ok 36 - function liveness works even when database startup is unavailable
+ok 37 - PWA installer waits for user gesture and hides after accepted native prompt
+ok 38 - readiness endpoint is restricted to admins and reads the active database
+ok 39 - every check reports one of the five published states
+ok 40 - readiness distinguishes configuration from live verification and redacts secrets
+ok 41 - partial realtime setup reads as configured, not as working or disabled
+ok 42 - a provider rejection is reported as failed rather than unverified
+ok 43 - an unreachable database is reported on the page instead of raising
+ok 44 - disabled optional integrations are never described as working
+ok 45 - each screen gets the direction built for its job
+ok 46 - an unknown page falls back rather than losing its styling
+ok 47 - the scope is written through one guarded helper
+ok 48 - every direction defines the whole token set
+ok 49 - severity comes from control flow, not from guessing at words
+ok 50 - messages stack, cap and stay dismissible
+ok 51 - quick search is built from the navigation a role actually has
+ok 52 - the dialog moves focus in and hands it back
+ok 53 - motion is dropped for anyone who asks for less of it
+ok 54 - sign-in location is approximate, only accepted from Vercel runtime, and device is summarized
+ok 55 - invitation and reset: hash only, single use, revokes sessions, queues activation
+ok 56 - duplicate queue, concurrent claim, provider uncertainty, escaped markup
+ok 57 - database rate limit persists across service instances and email change invalidates recovery
+ok 58 - follow-up reminder cancels stale callbacks
+ok 59 - provider delivery lookup only trusts matching message and recipient
+ok 60 - cloud mode requires a URL and does not silently fall back
+ok 61 - pooler URI parsing, encoded password and verified TLS
+ok 62 - reject placeholders and insecure remote TLS, without leaking credentials
+ok 63 - transaction pooler setup is scoped, committed and released
+ok 64 - failed queries roll back, release, and keep the original error
+ok 65 - SQLite parameter and tag query translation
+ok 66 - inline CA works without a certificate file and preserves strict TLS
+ok 67 - invalid inline CA fails closed and diagnostics do not expose values
+ok 68 - legacy missing certificate path still fails closed
+ok 69 - IST day boundaries and leap-day validation
+ok 70 - additive upgrade preserves old CRM rows; scheduled performance and overdue-call emails deduplicate
+ok 71 - productivity UI exposes explicit availability, team comparison, safe live updates and daily report controls
+ok 72 - one-time setup creates hashed admin and repeated runs do not reset credentials
+ok 73 - serverless handler fails closed with JSON instead of exiting on missing database mode
+ok 74 - Vercel parsed JSON and Node streamed JSON produce identical inputs
+ok 75 - invalid and oversized parsed JSON are rejected
+ok 18 - tests/startup-ui.test.mjs
+ok 77 - 1. authentication, team accounts, role enforcement
+ok 78 - 2. lead import, normalized duplicate detection, team isolation
+ok 79 - 3. mandatory call lock and eligibility
+ok 80 - 4. live notes, details, classification and follow-up
+ok 81 - 5. private recording upload, range playback, cross-team protection
+ok 82 - 6. audit scores, quality tags and mentions
+ok 83 - 7. unsuccessful calls, DNC and sale approval permissions
+ok 84 - 8. dashboard scope, session revocation and cross-origin protection
+ok 85 - 9. manager and TL scope, assignment and call restrictions
+ok 86 - 10. bulk allocation is role scoped and protects open calls
+ok 87 - 11. verified sale, monthly target, commission and CSV reports
+ok 88 - 12. reminders are idempotent, scoped and disappear after rescheduling
+ok 89 - 13. transcript requires consent, configured provider and call access
+ok 90 - 14. concurrent call attempts cannot open duplicate records
+ok 91 - 15. operational queue filters by eligibility, stage, schedule and role
+ok 92 - 16. initial HTML has visible startup content and serves cache-busted assets
+ok 93 - 17. structured intake validates evidence, captures services and blocks duplicate data
+ok 94 - 18. campaigns enforce roles, pause dialling and preserve original call script
+ok 95 - 19. critical coaching requires independent reviewer, acknowledgement and closure
+ok 96 - 20. communications are consented drafts and explicit external-send records only
+ok 97 - 21. commission payouts require manager and cannot be recorded twice
+ok 98 - 22. speaker review keeps original transcript and prohibits unverified mono identity
+ok 99 - 23. health endpoint and restricted campaign visibility
+ok 100 - 24. structured prospect clearance requires documented supervisor review after intake
+ok 101 - 25. Brevo send requires consent and scope, stores acceptance and blocks duplicate requests
+ok 102 - 26. Brevo errors distinguish definite refusal from uncertain acceptance
+ok 103 - 27. employee email invitation, restricted outbox, forgot-password generic response
+ok 104 - 28. admin can update registered staff email; assignment queues notification
+ok 105 - 29. full forgot-password HTTP workflow resets password, creates a new session and rejects reused links
+ok 106 - 30. customer email delivery lookup requires authorized actor and records provider event
+ok 107 - 31. daily targets scoped, distinct connections, saved drafts and status tags
+ok 108 - 32. mobile recording chunks persist and are private
+ok 109 - 33. prior weekday activity alerts deduplicate across repeated job runs
+ok 110 - 34. successful sign-ins queue distinct immediate security emails, missing email is visible, history is scoped
+ok 111 - 35. splash screen and original branding assets are served
+ok 112 - 36. one-step sales desk opens a contact and call atomically, blocks duplicate and unauthorized calls, saves classification and synchronizes manager totals
+ok 113 - 37. PWA manifest and service worker use official icons and no CRM cache
+ok 114 - 38. command centre scoped counts and approved client receipts with duplicate and overpayment protection
+ok 115 - 39. supervisor audit assignment, team isolation and provider jobs disabled by default
+ok 116 - 40. custom tag catalogue and approved workday exceptions stay server-scoped
+ok 117 - 41. AI review requires authorization and configured provider, with cross-team access protection
+ok 118 - 42. productivity presence is session-scoped; availability shared across devices; logout preserves history
+ok 119 - 43. end-of-day submission is server calculated, blocks open call, preserves distinct totals and historical target
+ok 120 - 44. manager-approved incentive is scoped, unique and not a payout; notification counter matches server
+ok 121 - 45. direct customer entry saves notes, tags and authorized audio without placing a call
+ok 122 - management client reviews are private, version-bound and preserve history
+ok 123 - an administrator sees exactly the required section hierarchy, in order
+ok 124 - integration readiness is reachable from navigation, and only by an administrator
+ok 125 - every role keeps one consistent hierarchy: no item moves section by role
+ok 126 - ASSOCIATE has a complete, nonduplicated section hierarchy on desktop and mobile
+ok 127 - TL has a complete, nonduplicated section hierarchy on desktop and mobile
+ok 128 - MANAGER has a complete, nonduplicated section hierarchy on desktop and mobile
+ok 129 - AUDITOR has a complete, nonduplicated section hierarchy on desktop and mobile
+ok 130 - ADMIN has a complete, nonduplicated section hierarchy on desktop and mobile
+ok 131 - detail pages highlight their parent section and expand it
+ok 132 - customer entry retains tags, recording consent and server save
 
-# tests 116
+# tests 132
 # suites 0
-# pass 116
+# pass 132
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 9531.161838
+# duration_ms 9415.179585
