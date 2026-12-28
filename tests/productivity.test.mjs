@@ -9,7 +9,7 @@ import {openDatabase} from '../database.mjs';
 import {productivity,dayBounds,istDay} from '../productivity.mjs';
 import {mailService} from '../mail.mjs';
 import {createHash} from 'node:crypto';
-import {runInNewContext} from 'node:vm';
+import {renderTemplate,appSource} from './browser-context.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 test('IST day boundaries and leap-day validation',()=>{
  assert.deepEqual(dayBounds('2026-12-16'),['2026-12-15T18:30:00.000Z','2026-12-16T18:30:00.000Z']);
@@ -36,8 +36,10 @@ test('additive upgrade preserves old CRM rows; scheduled performance and overdue
  }finally{await db?.close();for(const [k,v] of [['BI_DATABASE_MODE',prev.mode],['BI_DB_PATH',prev.path],['DATABASE_URL',prev.url]]){if(v===undefined)delete process.env[k];else process.env[k]=v}rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100})}
 });
 test('productivity UI exposes explicit availability, team comparison, safe live updates and daily report controls',()=>{
- const source=readFileSync(join(root,'public/app.js'),'utf8'),empty={addEventListener(){}};const context={document:{querySelector:()=>empty,getElementById:()=>null,addEventListener(){}},setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){}};
- const html=runInNewContext(source.slice(0,source.lastIndexOf('(async()=>{showLoading'))+`\nme={id:1,role:'ASSOCIATE'};presencePanel()+productivityRows({agents:[{id:1,name:'Agent',online_devices:1,availability:'ON_BREAK',connected:3,target:30,attempts:5,entries:6,submitted_at:'2026-12-16T00:00:00Z'}]})`,context);
+ const html=renderTemplate("presencePanel()+productivityRows({agents:[{id:1,name:'Agent',online_devices:1,availability:'ON_BREAK',connected:3,target:30,attempts:5,entries:6,submitted_at:'2026-12-16T00:00:00Z'}]})",{role:'ASSOCIATE',id:1});
  for(const value of ['prodstatus:AVAILABLE','prodstatus:ON_BREAK','prodstatus:OFF_DUTY','3/30','proddetail:1','Submitted'])assert.ok(html.includes(value),value);
- assert.match(source,/data-form="prodsubmit"/);assert.match(source,/Monthly performance calendar/);assert.match(source,/liveRoot\.replaceChildren/);assert.match(source,/data-desk-cross-device/);
+ assert.match(appSource,/data-form="prodsubmit"/);
+ assert.match(appSource,/Monthly performance calendar/);
+ assert.match(appSource,/liveRoot\.replaceChildren/);
+ assert.match(appSource,/data-desk-cross-device/);
 });

@@ -22,6 +22,9 @@ import { promisify } from 'node:util';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=dirname(fileURLToPath(import.meta.url));
+// Single source of truth for the deployed version. /api/health reports this, so a
+// release can be confirmed from the response instead of trusting the build log.
+const VERSION=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
 const cloud=process.env.VERCEL==='1'||process.env.BI_SERVERLESS==='true';
 if(!cloud&&!process.env.DATABASE_URL&&process.env.BI_DATABASE_MODE!=='sqlite')throw new Error('Configure Supabase DATABASE_URL; SQLite is only available in explicit local test mode.');
 if(cloud && process.env.BI_DATABASE_MODE!=='postgres')throw new Error('Vercel requires BI_DATABASE_MODE=postgres');
@@ -102,7 +105,14 @@ const expand=expansion({q,one,run,tx,now,check,str,num,high,scope,getCall,event,
 const reviews=clientReviews({q,one,run,tx,now,check,str,num,high,getLead,event,input,json});
 const ops=operations({q,one,run,tx,now,check,str,num,high,auditRole,scope,getLead,getCall,event,createLead,input,json,phone,report,csvCell});
 export async function handleRequest(req,res){try{
-res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');
+// A CRM has no use for these device APIs; denying them limits what a future
+// third-party script or injected frame could ask the browser for.
+res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()');
+// HSTS only where the response is actually served over TLS. Sending it from a plain
+// http://127.0.0.1 dev server would pin the developer's browser to https for localhost.
+if(cloud||process.env.COOKIE_SECURE==='true')res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 const url=new URL(req.url,'http://localhost'),p=url.pathname,m=req.method;let match;
 if(!p.startsWith('/api/')){if(m!=='GET')throw err(405,'Method not allowed');if(p==='/')return sendFile(res,'index.html','text/html; charset=utf-8');if(p==='/manifest.webmanifest')return sendFile(res,'manifest.webmanifest','application/manifest+json');if(p==='/sw.js'||p==='/install.js')return sendFile(res,p.slice(1),'text/javascript; charset=utf-8');if(p==='/icon-192.png'||p==='/icon-512.png')return sendFile(res,p.slice(1),'image/png');if(p==='/app.js')return sendFile(res,'app.js','text/javascript; charset=utf-8');if(p==='/style.css')return sendFile(res,'style.css','text/css; charset=utf-8');if(p==='/brand-mark.webp'||p==='/brand-seal.webp')return sendFile(res,p.slice(1),'image/webp');throw err(404,'Not found')}
 if(!['GET','HEAD'].includes(m)&&req.headers.origin){check(new URL(req.headers.origin).host===req.headers.host,'Cross-origin request blocked',403)}
@@ -110,7 +120,7 @@ if(p==='/api/live'&&m==='GET')return json(res,200,{ok:true,service:'bi-sales'});
 if(p==='/api/health'&&m==='GET'){
  await one(schemaProbe);
  const admin=await one("SELECT id FROM users WHERE role='ADMIN' AND active=1 LIMIT 1");
- return json(res,admin?200:503,{ok:!!admin,version:'0.7.0',...(admin?{}:{error:'Administrator provisioning required; run npm run db:init locally.'})});
+ return json(res,admin?200:503,{ok:!!admin,version:VERSION,...(admin?{}:{error:'Administrator provisioning required; run npm run db:init locally.'})});
 }
 if(p==='/api/login'&&m==='POST'){let stage='parse';try{const b=await input(req),username=str(b.username,50).toLowerCase();check(username&&typeof b.password==='string'&&b.password.length<=128,'Invalid username or password',401);stage='rate_limit';check(await mail.limit('login:ip:'+requestKey(req),100,60000)&&await mail.limit('login:user:'+username,12,60000),'Too many login attempts; wait a minute',429);stage='lookup';const u=await one('SELECT * FROM users WHERE username=? AND active=1',username);check(u&&pwOK(b.password,u.pass),'Invalid username or password',401);stage='session';const token=randomBytes(32).toString('hex'),details=loginDetails(req.headers,process.env.VERCEL==='1');let loginJob=null;await tx(async()=>{const fresh=await one('SELECT pass,active FROM users WHERE id=?',u.id);check(fresh?.active&&fresh.pass===u.pass,'Account changed; retry sign in',401);await run('DELETE FROM sessions WHERE expires<?',Date.now());await run('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)',hash(token),u.id,Date.now()+12*3600000);await prod.recordSession(u,hash(token));await prod.snapshot(u);const record=await event(u,'LOGIN_SUCCESS',null,null,details);loginJob=await mail.queue(u.id,'LOGIN_SECURITY',String(record.lastInsertRowid),'BI Sales · New sign-in to your account',loginMessage(u,details),details)});stage='notification';let alertStatus=loginJob?'queued':'email_missing';if(loginJob){try{if(await mail.deliver(loginJob))alertStatus='accepted';else if(brevoConfigured())alertStatus='provider_review'}catch(e){console.error('BI login notification:',e.code||e.name);alertStatus='provider_review'}}stage='response';res.setHeader('Set-Cookie',cookie(token,43200));return json(res,200,{...safeUser(u),login_alert:alertStatus})}catch(e){if(!e.status)console.error('BI login stage:',stage,e.code||e.name);throw e}}
 if(p==='/api/auth/forgot'&&m==='POST'){const b=await input(req),email=str(b.email,254).toLowerCase();check(emailValid(email),'Enter a valid email');if(await mail.limit('forgot:ip:'+requestKey(req),10,3600000)&&await mail.limit('forgot:email:'+email,3,3600000)){const target=await one('SELECT id FROM users WHERE lower(email)=? AND active=1',email);if(target&&brevoConfigured()){const id=await mail.queue(target.id,'RESET',randomBytes(16).toString('hex'),'Reset your BI Sales password','A password reset was requested for your account. Use the secure link below or ignore this message.');await mail.deliver(id)}}return json(res,200,{ok:true,message:'If the address belongs to an active account, recovery instructions will be sent.'})}
