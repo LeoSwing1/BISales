@@ -199,3 +199,18 @@ progress{appearance:none;width:100%;height:9px;border:0;border-radius:8px;backgr
 .quick-entry .tag-options .row{gap:6px;margin-top:6px}
 .quick-entry .tag-options button{font-size:12px;padding:6px 10px;border-radius:20px;min-height:36px}
 .quick-entry .tag-options button.selected{background:#e8efff;border-color:#9db7f4;color:#214ba1}
+
+/* Keep the password and its visibility control within the form at every width. */
+.login-stage{min-height:100vh;min-height:100dvh;overflow-x:clip}
+.login-stage .login-grid,.login-stage .login-panel,.login-stage form{min-width:0}
+.login-stage .password-field{position:relative;display:block;margin-bottom:14px}
+.login-stage .password-field label{display:block;margin:0}
+.login-stage .password-field input{display:block;width:100%;min-width:0;min-height:46px;padding-right:76px}
+.login-stage .password-field button{position:absolute;top:auto;right:5px;bottom:5px;width:auto;min-width:60px;min-height:36px;padding:5px 9px;z-index:1}
+@media(max-width:760px){
+ .login-stage{padding:12px;align-items:start}
+ .login-stage .login-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .login-stage .login-panel{padding:clamp(16px,5vw,24px)}
+ .login-stage .login-brand{min-width:0}
+ .intro .login-brand,.intro .login-panel{animation:none}
+}
