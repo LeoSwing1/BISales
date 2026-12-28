@@ -19,7 +19,8 @@ try{
  for(const [label,cookie] of [['signed-out',''],['admin',admin],['associate',agent]]){
   const app={innerHTML:'',inert:false,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
   const toast={className:'',textContent:''},loading={hidden:false,querySelector:()=>({textContent:''})};
-  const document={hidden:false,querySelector:s=>s==='#app'?app:s==='#toast'?toast:null,getElementById:s=>s==='brand-loading'?loading:null,addEventListener(){}};
+  const documentElement={dataset:{}};
+  const document={hidden:false,documentElement,querySelector:s=>s==='#app'?app:s==='#toast'?toast:null,getElementById:s=>s==='brand-loading'?loading:null,addEventListener(){},createElement:()=>({className:'',dataset:{},style:{},innerHTML:'',append(){},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],remove(){}}),body:{append(){}}};
   const failures=[];
   const context={document,window:{innerWidth:1200,addEventListener(){}},location:{protocol:'http:',hash:'',pathname:'/'},history:{replaceState(){}},File,AbortSignal,URL,console,fetch:async(p,o={})=>{if(['/api/users','/api/teams','/api/calls?mine_open=1','/api/dashboard','/api/onboarding'].includes(p))return new Promise(()=>{});try{return await fetch(base+p,{...o,headers:{...o.headers,...(cookie?{Cookie:cookie}:{})}})}catch(e){failures.push(e.message);throw e}},setTimeout,clearTimeout,setInterval:()=>0,clearInterval,WebSocket:undefined};
   vm.runInNewContext(source,context,{filename:'app.js'});
