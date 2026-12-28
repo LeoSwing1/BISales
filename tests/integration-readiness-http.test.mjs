@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {READINESS_STATES} from '../integration-readiness.mjs';
 
 test('readiness endpoint is restricted to admins and reads the active database',{timeout:20000},async()=>{
  const dir=mkdtempSync(join(tmpdir(),'bi-readiness-'));
@@ -24,6 +25,13 @@ test('readiness endpoint is restricted to admins and reads the active database',
   const agent=await login('agent');
   assert.equal((await request('/admin/integration-readiness','GET',undefined,agent)).status,403);
   const response=await request('/admin/integration-readiness','GET',undefined,admin);assert.equal(response.status,200);
-  const body=await response.json();assert.equal(body.providerRequestsMade,false);assert.equal(body.checks[0].state,'connected');assert.equal(body.checks.find(c=>c.id==='brevo').state,'pending');
+  const body=await response.json();
+  assert.equal(body.providerRequestsMade,false);
+  // The live SQLite database answered this request; Brevo has no credentials here.
+  assert.equal(body.checks.find(c=>c.id==='database').state,'working');
+  assert.equal(body.checks.find(c=>c.id==='brevo').state,'disabled');
+  assert.equal(body.checks.find(c=>c.id==='cron').state,'disabled');
+  for(const check of body.checks)assert.ok(READINESS_STATES.includes(check.state),check.id+' reported '+check.state);
+  assert.doesNotMatch(JSON.stringify(body),/test-only-password/,'credentials must never reach the readiness response');
  }finally{child.kill();await closed;rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100})}
 });

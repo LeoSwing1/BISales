@@ -257,3 +257,34 @@ progress{appearance:none;width:100%;height:9px;border:0;border-radius:8px;backgr
  .workspace-menu .nav-link.active,.navigation-directory .nav-link.active{background:#e8efff;color:#214ba1;box-shadow:inset 3px 0 #285dd8}
 }
 @media(prefers-reduced-motion:reduce){.loading-indicator{animation:none}.nav-chevron{transition:none}}
+
+/* v0.7.1 - integration readiness vocabulary, grouped quick tags, skip link. */
+
+/* Bypass blocks: the sidebar holds up to ~30 links, so keyboard and screen-reader
+   users need a way past it on every page. Visible only while focused. */
+.skip-link{position:absolute;left:8px;top:-60px;z-index:20;background:var(--blue);color:#fff;border:0;padding:11px 16px;border-radius:0 0 10px 10px;font-weight:700;text-decoration:none;transition:top .15s ease}
+.skip-link:focus{top:0;color:#fff}
+#main-content:focus{outline:none}
+@media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
+
+/* Integration readiness states. "Working" is the only state that claims a dependency
+   actually answered; the rest must never read as a green light. */
+.pill.WORKING{background:#dcfce7;color:#14633f}
+.pill.UNVERIFIED{background:#fef3c7;color:#8a5a09}
+.pill.CONFIGURED{background:#e0e7ff;color:#36409c}
+.pill.DISABLED{background:#eef1f6;color:#5a6a80}
+.readiness-key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:12px 0 0;font-size:12px}
+.readiness-key dt{font-weight:700;color:#334663}
+.readiness-key dd{margin:0;color:var(--muted)}
+
+/* Quick tags are asked as two questions - which service, and how warm - instead of
+   one undifferentiated wall of chips. */
+.tag-group-label{display:block;margin:10px 0 6px;font-size:11px;letter-spacing:.3px;text-transform:uppercase;color:#64748b;font-weight:700}
+.tag-options .row+.tag-group-label{margin-top:14px}
+
+@media(max-width:600px){
+ .readiness-key{grid-template-columns:1fr;gap:2px 0}
+ .readiness-key dd{margin-bottom:8px}
+ /* Chips stay at a 44px touch target on narrow phones. */
+ .tag-options button{min-height:44px;padding:8px 12px}
+}
