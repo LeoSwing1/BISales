@@ -627,3 +627,69 @@ progress{accent-color:var(--accent)}
   .bi-toast-life{animation:none;transform:scaleX(0)}
   .live-dot{animation:none}
 }
+
+/* ---- surfaces the earlier phases painted directly -----------------------
+   These rules hardcode white or a light tint from before there were themes.
+   Left alone they stay light under the dark scopes, which puts white islands
+   on a dark workspace -- and the worst of them are the screens an associate
+   uses on a phone: the bottom bar, the mobile menu, customer entry and the
+   home tiles. Each is re-pointed at a token here rather than rewritten above,
+   so the earlier phases stay readable as the history they are. */
+.mobile-nav{background:var(--nav-bg);border-top:1px solid var(--rule);box-shadow:0 -5px 24px rgba(0,0,0,.12)}
+.mobile-nav button{background:transparent;border:none;color:var(--nav-ink)}
+.mobile-nav button.active{background:var(--nav-active);color:var(--ink)}
+.mobile-menu[open],.workspace-menu[open]{background:var(--surface);color:var(--ink);border-color:var(--rule-strong)}
+.mobile-menu-links button,.workspace-menu .nav-link{background:transparent;color:var(--nav-ink)}
+.mobile-menu-links button.active,.workspace-menu .nav-link.active{background:var(--nav-active);color:var(--ink)}
+.workspace-menu-head{border-bottom:1px solid var(--rule)}
+.navigation-directory{background:var(--surface);border:1px solid var(--rule)}
+.navigation-directory .nav-section>summary:hover{background:var(--nav-active)}
+
+.quick-entry .entry-extra,.entry-extra{background:var(--surface-2);border-color:var(--rule)}
+.quick-entry .tag-options button.selected{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.flow-tile{background:var(--surface);border:1px solid var(--rule);color:var(--ink)}
+.flow-tile:hover{background:var(--accent-soft);border-color:var(--accent)}
+.flow-icon,.metric-icon,.shortcut-icon{background:var(--accent-soft);color:var(--accent)}
+.tool-list{background:var(--surface);border-color:var(--rule)}
+.onboarding-guide{background:var(--accent-soft);border-color:var(--rule);color:var(--ink)}
+
+.desk-goal{background:var(--surface);border:1px solid var(--rule)}
+.desk-kpis>div,.desk-hint{background:var(--surface-2);color:var(--ink)}
+.elapsed{background:var(--accent-soft);color:var(--accent)}
+.sync-label{background:var(--good-soft);color:var(--good)}
+.calendar-day.achieved{background:var(--good-soft);color:var(--good)}
+.lane{background:var(--surface-2);border:1px solid var(--rule)}
+.lead-card{background:var(--surface);border:1px solid var(--rule);color:var(--ink)}
+.welcome .primary{background:var(--surface);color:var(--accent);border-color:var(--surface)}
+.login .notice.error{background:var(--alert-soft);color:var(--alert)}
+.page-loading{background:var(--bg);color:var(--ink)}
+.install-banner{background:var(--surface);border-color:var(--rule);color:var(--ink)}
+.loading-track{background:var(--surface-2)}
+.tablewrap tbody tr{background:transparent}
+.tablewrap tbody tr:hover{background:var(--accent-soft)}
+
+/* Classification tiles keep their meaning, taken from the status tokens so they
+   stay legible on every background instead of being fixed pastels. */
+.stage-tile{background:var(--surface-2);border:1px solid var(--rule);color:var(--ink)}
+.stage-tile.HOT{background:var(--alert-soft);color:var(--alert)}
+.stage-tile.WARM,.stage-tile.SALE_PENDING{background:var(--warn-soft);color:var(--warn)}
+.stage-tile.COLD,.stage-tile.NEW{background:var(--accent-soft);color:var(--ink-soft)}
+.stage-tile.FROZEN{background:var(--accent-soft);color:var(--accent)}
+.stage-tile.NEGOTIATION,.stage-tile.SALE{background:var(--good-soft);color:var(--good)}
+.stage-tile.LOST,.stage-tile.DNC{background:var(--alert-soft);color:var(--alert)}
+.stage-tile.selected{outline:2px solid var(--accent);outline-offset:1px}
+.stage-tile strong{color:inherit}
+
+/* The brand artwork is a light-background image, so it keeps its own plate. */
+.brand-image{background:transparent}
+[data-ui="signal"] .brand-symbol.brand-image,[data-ui="floor"] .brand-symbol.brand-image{
+  background:var(--surface);padding:2px;border-radius:var(--radius);
+}
+
+/* Toasts sit above the bottom navigation bar on a phone rather than on top of
+   it: the bar is fixed at bottom 0 with z-index 35. */
+@media(max-width:640px){
+  #toast,[data-ui="signal"] #toast{
+    bottom:calc(var(--mobile-nav-size,58px) + 14px + env(safe-area-inset-bottom,0px));
+  }
+}

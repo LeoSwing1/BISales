@@ -93,3 +93,35 @@ test('a severity is never carried by colour alone', () => {
  assert.match(app, /k==='bad'\?'!':k==='good'\?'\\u2713':'\\u2022'/);
  assert.match(css, /\.bi-toast\[data-kind="good"\] \.bi-toast-mark/);
 });
+
+test('no surface stays light when the theme is dark', () => {
+ // Earlier phases painted backgrounds directly, from before there were themes.
+ // Left alone they put white islands on a dark workspace, and the worst of them
+ // are the screens an associate uses on a phone. Each must be re-pointed at a
+ // token in the theme block, which is last in the file and therefore wins.
+ const theme = block;
+ const mustFollowTheme = [
+  '.mobile-nav', '.mobile-menu[open]', '.workspace-menu[open]', '.navigation-directory',
+  '.quick-entry .entry-extra', '.flow-tile', '.flow-icon', '.tool-list', '.onboarding-guide',
+  '.desk-goal', '.desk-kpis>div', '.elapsed', '.sync-label', '.lane', '.lead-card',
+  '.stage-tile', '.page-loading', '.install-banner', '.calendar-day.achieved'
+ ];
+ const missing = mustFollowTheme.filter(selector => !theme.includes(selector));
+ assert.deepEqual(missing, [], 'these surfaces would stay light under a dark theme');
+
+ // And each of those rules must actually use a token, not another fixed colour.
+ for (const selector of mustFollowTheme) {
+  const at = theme.indexOf(selector);
+  const rule = theme.slice(at, theme.indexOf('}', at));
+  assert.match(rule, /var\(--/, selector + ' is listed but does not use a token');
+ }
+});
+
+test('a message never covers the bottom navigation on a phone', () => {
+ // The bar is fixed at bottom 0 with z-index 35; toasts are z-index 60, so
+ // without clearance every confirmation would sit on top of it.
+ assert.match(css, /\.mobile-nav\{[^}]*position:fixed[^}]*bottom:0/);
+ const narrow = css.slice(css.lastIndexOf('@media(max-width:640px)'));
+ assert.match(narrow, /#toast[^}]*bottom:calc\(var\(--mobile-nav-size/,
+  'toasts must clear the height of the bottom navigation bar');
+});
