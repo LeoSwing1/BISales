@@ -107,3 +107,20 @@ test('gitignore keeps secrets and local data out of the repository',()=>{
   assert.ok(ignored.includes(pattern),'.gitignore must contain '+pattern);
  }
 });
+
+test('browsers are told to fetch fresh assets on every release', () => {
+ // index.html asks for /style.css?v=... and /app.js?v=... . The token is the only
+ // thing that makes a browser re-download them, and both files are served with a
+ // long cache life. v0.7.1 and v0.7.2 each rewrote large parts of both files while
+ // leaving the token at "7.0-navigation8", so the deploy was correct and every
+ // returning browser still rendered the previous release from its own cache.
+ // Tying the token to the package version makes a release bust the cache by
+ // construction, and this test makes a forgotten bump fail before it ships.
+ const html = read('public/index.html');
+ const tokens = [...html.matchAll(/(?:href|src)="\/(?:style\.css|app\.js|install\.js)\?v=([^"]+)"/g)].map(m => m[1]);
+ assert.equal(tokens.length, 3, 'expected style.css, app.js and install.js to carry a version token');
+ for (const token of tokens) {
+  assert.equal(token, pkg.version,
+   `asset token "${token}" does not match package.json version "${pkg.version}"; returning browsers would keep the cached copy of the previous release`);
+ }
+});

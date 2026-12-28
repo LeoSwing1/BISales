@@ -130,6 +130,22 @@ Brevo test email and employee invitation; Web Push on a supported device; cron e
 the Vercel log; Realtime private channel join across two sessions; transcription and AI
 review on authorized audio.
 
+## Cache busting
+
+`public/index.html` asks for `/style.css?v=<version>` and `/app.js?v=<version>`. That
+token is the only thing that makes a returning browser re-download them, and both are
+served with a long cache life.
+
+**Bump `package.json`'s version on any release that changes `style.css`, `app.js` or
+`install.js`, and update the three tokens in `index.html` to match.** v0.7.1 and v0.7.2
+each rewrote large parts of both files and left the token at `7.0-navigation8`, so the
+deploy was correct and every returning browser still rendered the previous release out
+of its own cache. `tests/deployment-config.test.mjs` now fails if the tokens and the
+package version disagree.
+
+After deploying, a hard reload (Ctrl+Shift+R, or Cmd+Shift+R) confirms whether something
+you are seeing is the cache or the deploy.
+
 ## Rollback
 
 Revert the merge commit on `main` and redeploy. No database change needs undoing, because
