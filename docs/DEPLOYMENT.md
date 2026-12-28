@@ -86,7 +86,7 @@ the actual result and date.
 
 **Reachability**
 
-1. `https://bi-sales.vercel.app/api/health` returns `{"ok":true,"version":"0.7.1"}`.
+1. `https://bi-sales.vercel.app/api/health` returns `{"ok":true,"version":"0.7.2"}`.
    A 503 with `Administrator provisioning required` means the database answered but no
    active administrator exists. A 503 without that message means the function could not
    initialize — check the Vercel runtime log.

@@ -1,6 +1,7 @@
-# BI Sales by Bharat Infotechs — v0.7.1 navigation hierarchy, deployment integrity and verification
+# BI Sales by Bharat Infotechs — v0.7.2 interface directions
 
-> **Start here for this release:** [`docs/v0.7.1-release-notes.md`](docs/v0.7.1-release-notes.md) — what changed and what is still unverified.
+> **Start here for this release:** [`docs/v0.7.2-interface-directions.md`](docs/v0.7.2-interface-directions.md) — the interface layer.
+> Previous release: [`docs/v0.7.1-release-notes.md`](docs/v0.7.1-release-notes.md) — deployment integrity and verification.
 > Deployment: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · Environment: [`docs/ENVIRONMENT-CHECKLIST.md`](docs/ENVIRONMENT-CHECKLIST.md) · Integrations: [`docs/INTEGRATION-CHECKLIST.md`](docs/INTEGRATION-CHECKLIST.md) · Onboarding: [`docs/EMPLOYEE-ONBOARDING.md`](docs/EMPLOYEE-ONBOARDING.md)
 
 Cumulative update from v0.6.0. **Not all Phase 06–14 production acceptance criteria have been completed.** The web app is the immediate priority. Existing Supabase records, passwords, branding and Brevo integration are preserved. No production credentials are bundled.
@@ -29,7 +30,7 @@ git commit -m "BI Sales v0.7.0 - Productivity and live synchronization"
 git push origin main
 ```
 
-4. Vercel: existing project, Other framework, public output, `npm ci` install command, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns the deployed version (`0.7.1`; the endpoint now reads it from `package.json`), then test login with admin and associate accounts. Do not add permanent administrator credentials.
+4. Vercel: existing project, Other framework, public output, `npm ci` install command, Node 22, root `./`, function region `dub1`. Existing 7 environment variables are enough for the core app. Verify `https://bi-sales.vercel.app/api/health` returns the deployed version (`0.7.2`; the endpoint reads it from `package.json`), then test login with admin and associate accounts. Do not add permanent administrator credentials.
 
 ## v0.7.0 productivity changes
 
@@ -43,7 +44,7 @@ git push origin main
 - **Storage:** production data and session records remain server-side in PostgreSQL. No local storage of business records is introduced. Existing PWA and Flutter source are retained; Flutter did not receive a new productivity screen in this block.
 
 ### Acceptance checklist
-1. Run `npm ci` then `npm test` (116 tests); apply the migration and check all 39 core tables before deployment. v0.7.1 adds no migration.
+1. Run `npm ci` then `npm test` (132 tests); apply the migration and check all 39 core tables before deployment. Neither v0.7.1 nor v0.7.2 adds a migration.
 2. On Vercel check `/api/health` reports `0.7.0`. Open admin and associate sessions in separate browser profiles/devices.
 3. Associate sets On break. Supervisor sees the change automatically. Sign in on a second device and verify two recent signals; log out there and verify history, not a guessed logout on the first device.
 4. Complete two connected calls to one customer: daily distinct target increments once; hourly completed attempts count twice. Open a call and try daily submission (blocked), complete it, submit notes, and confirm supervisor detail view and calendar.
@@ -51,7 +52,7 @@ git push origin main
 6. Test Brevo scheduled queue and recipient delivery. Verify an approved absence is not treated as a missed daily target. The dashboard's zero-activity flags require managerial review.
 
 ### Test scope and limitations
-All 116 Node tests passed locally on Node 22.24.0 (see `docs/backend-test-results.txt`), including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
+All 132 Node tests passed locally on Node 22.24.0 (see `docs/backend-test-results.txt`), including HTTP integration, cross-device session tests, scoped reports, prior-schema upgrade and deduplication. Chromium direct navigation and the intercepted test origin were blocked by environment policy, so rendered browser acceptance was not completed. Real Supabase PostgreSQL execution, Realtime SQL authorization/socket joins, production Vercel and live Brevo delivery have not been tested in this release. Provider-dependent cloud telephony remains unchanged. No load or security audit was performed. See `docs/backend-test-results.txt` and `docs/ui-test-results.txt`.
 
 ## What was added and what is still pending
 
