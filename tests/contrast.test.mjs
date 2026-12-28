@@ -121,7 +121,7 @@ test('a message never covers the bottom navigation on a phone', () => {
  // The bar is fixed at bottom 0 with z-index 35; toasts are z-index 60, so
  // without clearance every confirmation would sit on top of it.
  assert.match(css, /\.mobile-nav\{[^}]*position:fixed[^}]*bottom:0/);
- const narrow = css.slice(css.lastIndexOf('@media(max-width:640px)'));
- assert.match(narrow, /#toast[^}]*bottom:calc\(var\(--mobile-nav-size/,
-  'toasts must clear the height of the bottom navigation bar');
+ assert.ok(
+  /@media\(max-width:640px\)\{[^@]*#toast[^}]*bottom:calc\(var\(--mobile-nav-size/.test(css),
+  'toasts must clear the height of the bottom navigation bar on narrow screens');
 });

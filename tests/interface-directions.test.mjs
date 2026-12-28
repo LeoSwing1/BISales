@@ -29,10 +29,14 @@ test('each screen gets the direction built for its job', () => {
  assert.equal(d('command', 'MANAGER'), 'floor');
  assert.equal(d('floor', 'ADMIN'), 'floor');
  assert.equal(d('command', 'TL'), 'floor');
- // An associate entering customers, usually on a phone.
- assert.equal(d('workspace', 'ASSOCIATE'), 'signal');
- assert.equal(d('workday', 'ASSOCIATE'), 'signal');
- assert.equal(d('entry', 'ASSOCIATE'), 'signal');
+ // Associates cannot reach the command centre, so it never overrides for them.
+ assert.equal(d('command', 'ASSOCIATE'), 'signal');
+ // An associate gets one direction across every screen. Scoping it per page
+ // made the workspace change appearance underneath them as they navigated,
+ // because one person uses entry, records, team and coaching in a sitting.
+ for (const page of ['workspace', 'workday', 'entry', 'datasheet', 'teamspace', 'coaching', 'reminders', 'profile', 'settings']) {
+  assert.equal(d(page, 'ASSOCIATE'), 'signal', page + ' must not flip theme for an associate');
+ }
  // The same pages for someone supervising are reading surfaces, not entry surfaces.
  assert.equal(d('workspace', 'MANAGER'), 'ledger');
  assert.equal(d('workday', 'ADMIN'), 'ledger');
@@ -44,7 +48,9 @@ test('each screen gets the direction built for its job', () => {
 
 test('an unknown page falls back rather than losing its styling', () => {
  assert.equal(callHelper("directionFor('something-new','ADMIN')"), 'ledger');
- assert.equal(callHelper("directionFor('','ASSOCIATE')"), 'ledger');
+ // An associate keeps one direction even on a page nobody has named yet.
+ assert.equal(callHelper("directionFor('','ASSOCIATE')"), 'signal');
+ assert.equal(callHelper("directionFor('something-new','ASSOCIATE')"), 'signal');
 });
 
 test('the scope is written through one guarded helper', () => {
