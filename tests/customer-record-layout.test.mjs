@@ -34,3 +34,11 @@ test('tagging is reachable for writers and hidden from auditors',()=>{
  assert.match(appSource,/data-form="leadtags:/);
  assert.match(appSource,/\/classification','POST',b/);
 });
+test('customer directory has a bounded accessible scroll region and preserves position on refresh',()=>{
+ const html=renderTemplate('customerRecords([fixture])',{extra:{fixture}});
+ assert.match(html,/role="region" aria-label="Customer records, scroll to view more" tabindex="0"/);
+ const css=readFileSync(new URL('../public/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.customer-records\{max-height:min\(60vh,640px\).*overflow-y:auto/);
+ assert.match(css,/max-height:55dvh/);
+ assert.match(appSource,/list.scrollTop=top/);
+});
