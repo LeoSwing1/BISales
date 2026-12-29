@@ -58,7 +58,8 @@ const navigationGroups=[
  ['admin-group','Administration',['email','tagcatalog','integrations']]
 ];
 function currentNavKey(){
- if(page==='lead-detail')return 'leads';
+ if(['lead-detail','lead-tags'].includes(page))return 'leads';
+ if(page==='target-reviews')return 'productivity';
  if(page==='call-detail')return me.role==='AUDITOR'?'audits':'calls';
  if(page==='productivity-detail')return 'productivity';
  if(page==='user-profile')return 'team';
@@ -317,7 +318,7 @@ async function showImportPreview(root,file){
  <form data-import-confirm><div class="fields">${importFields.map(([key,label])=>select('map_'+key,label,[{value:'-1',label:'Do not import'},...data.headers.map((h,i)=>({value:String(i),label:h}))],String(data.mapping[key]??-1),['business','phone'].includes(key))).join('')}
  ${checked('extras','Preserve unmapped columns in notes',true)}
  </div><details class="entry-extra"><summary>Preview first 10 rows</summary><div class="table-wrap">${table(data.headers,data.rows.slice(0,10).map(r=>r.map(E)))}</div></details>
- ${owners.length?`<h3>3. Assign contacts</h3><p class="muted">Select associates to balance contacts by current workload. Leave empty for unassigned team records.</p><div class="checkgrid">${owners.map(u=>`<label class="check"><input type="checkbox" name="owner" value="${E(u.id)}">${E(u.name)} · Team ${E(u.team_id||'—')}</label>`).join('')}</div>`:'<p class="muted">Employee imports are assigned to your account.</p>'}
+ ${owners.length?`<h3>3. Assign contacts</h3><p class="muted">Select associates to balance contacts by current workload. Leave empty for unassigned team records.</p><div class="checkgrid">${owners.map(u=>`<label class="check"><input type="checkbox" name="owner" value="${E(u.id)}">${E(u.name)} · Team ${E(u.team_id||'—')}</label>`).join('')}</div>`:me.role==='ASSOCIATE'?'<p class="muted">Imported contacts are assigned to your account.</p>':'<p class="muted">No active associates available to assign. Contacts will remain unassigned in your team.</p>'}
  ${me.role==='ADMIN'?`<label>Team for unassigned contacts<select name="team_id"><option value="">Choose a team</option>${importTeams.map(t=>`<option value="${E(t.id)}">${E(t.name)}</option>`).join('')}</select></label>`:''}
  ${checked('eligible','Contact sources and commercial calling eligibility have been verified')}
  <div class="actions"><button class="primary">Import reviewed contacts</button></div></form>`;

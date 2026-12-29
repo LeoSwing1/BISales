@@ -5,7 +5,7 @@ const actions=['JOB_STARTED','JOB_FINISHED','JOB_FAILED'];
 const safeResult=r=>{
  const out={};
  for(const k of ['configured','enabled'])if(typeof r?.[k]==='boolean')out[k]=r[k];
- for(const k of ['processed','accepted','checked','delivered'])if(Number.isSafeInteger(r?.[k])&&r[k]>=0)out[k]=r[k];
+ for(const k of ['processed','accepted','checked','delivered','escalated'])if(Number.isSafeInteger(r?.[k])&&r[k]>=0)out[k]=r[k];
  return out;
 };
 export function jobHistory({q,run,now}){
