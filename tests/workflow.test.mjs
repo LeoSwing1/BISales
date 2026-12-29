@@ -219,3 +219,23 @@ test('sale tagging requires evidence and management approval',async()=>{
  assert.equal((await send(await login('manager'),'/sales',payload)).status,201);
  assert.equal((await get(agent,'/leads/'+id)).data.status,'SALE');
 });
+
+test('commission reconciliation exposes collection gaps without changing payout policy',async()=>{
+ const ledger=(await get(agent,'/commissions')).data;
+ const row=ledger.find(r=>r.lead_id===globalThis.verifiedLead);
+ assert.ok(row);
+ assert.equal(row.received_paise,500000);
+ assert.equal(row.outstanding_paise,1000000);
+ assert.equal(row.paid_paise,180000);
+ assert.equal(row.collection_review,true);
+ assert.equal((await get(await login('manager'),'/commissions')).data.find(r=>r.id===row.id).collection_review,true);
+ const receipt=await send(admin,'/revenue/'+row.id+'/payment',{amount_paise:1000000,reference:'reconciliation-final-receipt'});
+ assert.equal(receipt.status,201);
+ const settled=(await get(agent,'/commissions')).data.find(r=>r.id===row.id);
+ assert.equal(settled.received_paise,1500000);
+ assert.equal(settled.outstanding_paise,0);
+ assert.equal(settled.collection_review,false);
+ assert.equal(settled.paid_paise,180000);
+ const csv=await fetch(base+'/api/commissions?format=csv',{headers:{Cookie:agent}});
+ assert.match(await csv.text(),/received_paise,outstanding_paise,collection_review/);
+});
