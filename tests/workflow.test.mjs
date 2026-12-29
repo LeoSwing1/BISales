@@ -204,3 +204,18 @@ test('customer tagging: employee, manager and admin persist changes with scoped 
  assert.equal((await send(agent,path,{tags:'Blocked'})).status,409);
  assert.equal((await send(manager,path,{classification:'HOT'})).status,409);
 });
+
+test('sale tagging requires evidence and management approval',async()=>{
+ const r=await send(agent,'/leads',{business:'Sale tag test',phone:'9876543253',eligible:true});
+ assert.equal(r.status,201);
+ const id=r.data.id,path='/leads/'+id+'/classification';
+ assert.equal((await send(agent,path,{classification:'SALE_PENDING'})).status,400);
+ assert.equal((await send(agent,path,{classification:'SALE_PENDING',reason:'Customer agreed to proposal; review reference P-123'})).status,200);
+ const lead=(await get(agent,'/leads/'+id)).data;
+ assert.equal(lead.status,'SALE_PENDING');
+ assert.ok(lead.events.some(e=>e.action==='LEAD_UPDATED'&&e.detail.includes('P-123')));
+ const payload={lead_id:id,amount_paise:1500000,rate_bps:1000,reference:'P-123'};
+ assert.equal((await send(agent,'/sales',payload)).status,403);
+ assert.equal((await send(await login('manager'),'/sales',payload)).status,201);
+ assert.equal((await get(agent,'/leads/'+id)).data.status,'SALE');
+});

@@ -288,8 +288,9 @@ if((match=p.match(/^\/api\/leads\/(\d+)\/classification$/))&&m==='POST'){
  const id=+match[1];check(u.role!=='AUDITOR','Read-only role',403);
  const b=await input(req);
  check('tags' in b||'classification' in b,'Choose tags or a classification');
- const allowed=['COLD','WARM','HOT','FROZEN','NEGOTIATION','LOST'];
+ const allowed=['COLD','WARM','HOT','FROZEN','NEGOTIATION','LOST','SALE_PENDING'];
  if(b.classification)check(allowed.includes(b.classification),'Invalid classification');
+ if(b.classification==='SALE_PENDING')check(str(b.reason,2000),'Enter the sale details for management review');
  if('tags' in b)check(typeof b.tags==='string'||Array.isArray(b.tags),'Invalid tags');
  await tx(async()=>{
   const l=await getLead(u,id);
@@ -301,7 +302,7 @@ if((match=p.match(/^\/api\/leads\/(\d+)\/classification$/))&&m==='POST'){
   await archiveClient(u,l);
   changes.updated_at=now();
   await run('UPDATE leads SET '+Object.keys(changes).map(k=>k+'=?').join(',')+' WHERE id=?',...Object.values(changes),id);
-  await event(u,'LEAD_UPDATED',id,null,{fields:Object.keys(changes),from:l.status,to:changes.status||l.status,previous_tags:l.tags,tags:changes.tags??l.tags});
+  await event(u,'LEAD_UPDATED',id,null,{fields:Object.keys(changes),from:l.status,to:changes.status||l.status,previous_tags:l.tags,tags:changes.tags??l.tags,reason:str(b.reason,2000)});
  });
  return json(res,200,{ok:true});
 }

@@ -42,3 +42,12 @@ test('customer directory has a bounded accessible scroll region and preserves po
  assert.match(css,/max-height:55dvh/);
  assert.match(appSource,/list.scrollTop=top/);
 });
+test('contact status and sale request are visible on customer records',()=>{
+ const html=renderTemplate('contactSaleTags(fixture)',{extra:{fixture}});
+ assert.match(html,/Contact status & sale/);
+ for(const value of ['COLD','WARM','HOT','FROZEN','NEGOTIATION','LOST','SALE_PENDING'])assert.ok(html.includes('value="'+value+'"'));
+ assert.match(html,/data-form="contactstatus:12"/);
+ const pending=renderTemplate('contactSaleTags({...fixture,status:"SALE_PENDING"})',{role:'MANAGER',extra:{fixture}});
+ assert.match(pending,/Review &amp; approve sale/);
+ assert.doesNotMatch(pending,/data-form="contactstatus:/);
+});
