@@ -83,3 +83,42 @@ CREATE TABLE IF NOT EXISTS score_reviews(id INTEGER PRIMARY KEY,agent_id INTEGER
 CREATE UNIQUE INDEX IF NOT EXISTS score_reviews_pending ON score_reviews(agent_id,day) WHERE status='PENDING';
 
 CREATE TABLE IF NOT EXISTS profile_preferences(user_id INTEGER PRIMARY KEY REFERENCES users(id),preferred_name TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS system_incidents(
+ reference TEXT PRIMARY KEY,fingerprint TEXT UNIQUE NOT NULL,method TEXT NOT NULL,
+ path TEXT NOT NULL,code TEXT NOT NULL,first_seen TEXT NOT NULL,last_seen TEXT NOT NULL,
+ occurrences INTEGER NOT NULL,acknowledged_at TEXT,acknowledged_by INTEGER REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS reporting_assignments(
+ employee_id INTEGER PRIMARY KEY REFERENCES users(id),
+ manager_id INTEGER REFERENCES users(id),tl_id INTEGER REFERENCES users(id),
+ updated_by INTEGER REFERENCES users(id),updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notification_preferences(
+ user_id INTEGER PRIMARY KEY REFERENCES users(id),sound_enabled INTEGER NOT NULL DEFAULT 0,
+ updated_at TEXT NOT NULL
+);
+
+-- Preserve previously approved reporting lines when upgrading.
+INSERT INTO reporting_assignments(employee_id,manager_id,tl_id,updated_by,updated_at)
+ SELECT r.employee_id,CASE WHEN u.role='MANAGER' THEN u.id ELSE NULL END,
+ CASE WHEN u.role='TL' THEN u.id ELSE NULL END,r.reviewed_by,r.updated_at
+ FROM reporting_lines r JOIN users u ON u.id=r.manager_id
+ WHERE r.status='APPROVED' AND u.role IN ('MANAGER','TL')
+ ON CONFLICT(employee_id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS team_work_items(
+ id INTEGER PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id),
+ author_id INTEGER NOT NULL REFERENCES users(id), audience TEXT NOT NULL,
+ recipient_id INTEGER REFERENCES users(id), body TEXT NOT NULL, tags TEXT NOT NULL,
+ due_at TEXT, created_at TEXT NOT NULL, file_name TEXT, file_data TEXT, preview TEXT
+);
+CREATE TABLE IF NOT EXISTS team_work_replies(
+ id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL REFERENCES team_work_items(id),
+ user_id INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_work_completions(
+ item_id INTEGER NOT NULL REFERENCES team_work_items(id),user_id INTEGER NOT NULL REFERENCES users(id),
+ completed_at TEXT NOT NULL,PRIMARY KEY(item_id,user_id)
+);
