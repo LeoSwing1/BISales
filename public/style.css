@@ -739,7 +739,9 @@ textarea:not(:placeholder-shown):invalid{
 .learning-actions,.learning-dialog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .learning-bar button,.learning-tip button,.learning-dialog button{min-height:44px;padding:8px 13px}
 .learning-bar button[aria-pressed="true"]{background:#e9dfff;color:#42158a;border-color:#8250cc}
-.login-panel .learning-bar{padding:6px 0 12px;margin-bottom:14px;background:transparent}
+.login-panel .learning-bar{padding:6px 0 12px;margin-bottom:14px;background:transparent;min-width:0;align-items:flex-start}
+.login-panel .learning-actions{width:100%;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.login-panel .learning-actions button{width:auto;min-width:0;min-height:44px;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 .learning-tip{border:1px solid #b9a5e8;border-radius:12px;padding:14px 16px;margin:0 0 16px;background:#f4efff;color:#30204e}
 .learning-tip p{margin:5px 0 9px;line-height:1.5}
 .learning-tip[hidden]{display:none!important}
