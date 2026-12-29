@@ -11,7 +11,7 @@ export function parseDelimited(text){
  if(quoted)fail(400,'Unclosed quoted field');if(cell||row.length){row.push(cell.replace(/\r$/,''));rows.push(row)}
  return rows;
 }
-function readWorkbookZip(buf){
+export function readWorkbookZip(buf){
  // Read only selected XML entries in memory. ZIP64, encryption and oversized expansion are rejected.
  let end=-1;for(let i=buf.length-22;i>=Math.max(0,buf.length-65557);i--)if(buf.readUInt32LE(i)===0x06054b50&&i+22+buf.readUInt16LE(i+20)===buf.length){end=i;break}
  if(end<0)fail(400,'Invalid XLSX archive');
@@ -25,7 +25,7 @@ function readWorkbookZip(buf){
   if(pos+46+nl+el+cl>offset+size||flags&1||compressed===0xffffffff||expanded===0xffffffff||local===0xffffffff)fail(400,'Unsupported XLSX entry');
   total+=expanded;if(total>24*1024*1024)fail(413,'Expanded workbook is too large');
   const name=buf.subarray(pos+46,pos+46+nl).toString('utf8');
-  if(/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(name)){
+  if(name==='word/document.xml'||/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(name)){
    if(Object.hasOwn(entries,name)||local+30>offset||buf.readUInt32LE(local)!==0x04034b50)fail(400,'Invalid XLSX entry');
    const start=local+30+buf.readUInt16LE(local+26)+buf.readUInt16LE(local+28);
    if(start+compressed>offset||![0,8].includes(method))fail(400,'Unsupported XLSX compression');
@@ -37,7 +37,7 @@ function readWorkbookZip(buf){
  }
  return entries;
 }
-async function workbookRows(buf){
+export async function workbookRows(buf){
  const {SaxesParser}=await import('saxes');
  const zip=readWorkbookZip(buf);
  const parse=(name,handlers)=>{

@@ -88,3 +88,25 @@ test does not establish production delivery or physical-device behavior.
 - [ ] Test Exotel and transcription with authorized provider test accounts.
 - [ ] Perform a restore rehearsal and load/security testing in an isolated environment.
 - [ ] Build and sign Flutter releases and test on physical Android/iOS devices.
+
+## 0.7.20 verification
+
+### Local automated checks
+- [x] Reporting assignments validate active manager and team leader roles within the employee's team.
+- [x] Employees cannot change reporting assignments.
+- [x] Assignment audiences isolate personal, team and supervisor messages.
+- [x] Attachment preview accepts CSV and rejects unsupported or invalid files.
+- [x] Existing workflow tests pass on isolated SQLite.
+
+### Production acceptance
+- [ ] Apply the additive database migration before deploying this release.
+- [ ] Create a manager and team leader, then onboard an associate with both assigned.
+- [ ] Verify the associate sees read-only reporting details and only Admin can change them.
+- [ ] Transfer an account to a different team and reassign its reporting line.
+- [ ] Test a personal, team and supervisor assignment with separate accounts.
+- [ ] Preview and download XLSX, PDF and DOCX attachments. Verify legacy DOC download.
+- [ ] Verify replies, completion and notifications across separate sessions.
+- [ ] Verify notification tone after enabling it and interacting with the browser.
+- [ ] Configure VAPID keys and scheduled push processing, then verify device delivery.
+- [ ] Check navigation, dialogs, report alignment and follow-up scheduling at 320, 375, 390, 768, 1024 and 1440 px.
+- [ ] Verify admin incident notification and acknowledgement. Database outages may prevent incident persistence.

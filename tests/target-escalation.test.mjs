@@ -15,6 +15,8 @@ test('target reviews are team scoped and unreviewed misses escalate once',async(
  CREATE TABLE daily_targets(agent_id INTEGER,target INTEGER);
  CREATE TABLE workday_exceptions(agent_id INTEGER,day TEXT);
  CREATE TABLE notifications(user_id INTEGER,message TEXT,created_at TEXT);
+ CREATE TABLE reporting_assignments(employee_id INTEGER PRIMARY KEY,manager_id INTEGER,tl_id INTEGER);
+ INSERT INTO reporting_assignments VALUES(4,2,NULL),(5,3,NULL);
  INSERT INTO users VALUES(1,'Admin','ADMIN',NULL,1),(2,'North manager','MANAGER',10,1),(3,'South manager','MANAGER',20,1),(4,'North employee','ASSOCIATE',10,1),(5,'South employee','ASSOCIATE',20,1),(6,'Excused','ASSOCIATE',10,1);
  `);
  const day=new Date(Date.now()-3*86400000).toISOString().slice(0,10),created=new Date(Date.now()-2*86400000).toISOString();
