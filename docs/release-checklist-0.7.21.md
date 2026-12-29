@@ -33,5 +33,5 @@ No new database tables or migrations are required for handoffs. They are stored 
 
 ## Verification results
 
-- Automated suite passed 182 of 182 tests before the final Follow-up quick-tag interaction change.
+- Automated suite passed 182 of 182 tests after the final Follow-up quick-tag interaction change.
 - Browser verification was attempted with Playwright. The local Chromium executable was missing, so desktop and mobile visual acceptance remains pending.
