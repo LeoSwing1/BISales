@@ -4,6 +4,11 @@ import {readFileSync} from 'node:fs';
 import {renderTemplate} from './browser-context.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+test('sign-in help controls override the full-width login button rule',()=>{
+ const css=read('public/style.css');
+ assert.match(css,/\.login-panel \.learning-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)/);
+ assert.match(css,/\.login-panel \.learning-actions button\{[^}]*width:auto;[^}]*min-height:44px/);
+});
 test('workspace and sign-in expose tutorial, onboarding and IST clock',()=>{
  const bar=renderTemplate('learningBar()');
  assert.match(bar,/data-bi-clock/);
