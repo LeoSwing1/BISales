@@ -17,3 +17,28 @@ flutter run
 ```
 
 Android: add `<uses-permission android:name="android.permission.INTERNET"/>` above `<application>` in `android/app/src/main/AndroidManifest.xml` if not already present. `tel:` launching needs a real device/available dialer. iOS builds require macOS/Xcode. Test login and call completion against a separate test database/account first. For distribution use your organization's signed release build; do not request installation of an unsigned APK. The web PWA is the immediate install route and needs no Flutter SDK.
+
+## Android release signing
+
+The manual GitHub Actions workflow **Signed BI Sales Android build** creates a
+platform shell, runs Flutter analysis and builds an APK. It requires the
+`mobile-release` GitHub environment with the following environment secrets.
+
+- `BI_ANDROID_KEYSTORE_BASE64` — base64-encoded organization-owned keystore
+- `BI_ANDROID_STORE_PASSWORD` — keystore password
+- `BI_ANDROID_KEY_ALIAS` — release key alias
+- `BI_ANDROID_KEY_PASSWORD` — key password
+
+Protect the environment with required reviewers. Keep the keystore and passwords
+outside Git. The release Gradle configuration rejects missing signing material.
+The application ID is `com.bharatinfotechs.bisales`. Confirm this ID before the
+first store release. The workflow artifact is available to authorized repository
+users for seven days. Verify the signature and test on a physical Android device
+before distribution.
+
+## iOS release
+
+Generate an iOS shell on macOS using Flutter and Xcode. Use your organization's
+Apple Developer team, bundle identifier, distribution certificate and provisioning
+profile. Archive and export through Xcode, then test on an authorized device.
+The repository does not contain signing credentials or an iOS distribution build.

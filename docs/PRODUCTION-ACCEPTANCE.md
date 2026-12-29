@@ -43,3 +43,21 @@ The configured Vercel email schedule is 03:30 UTC (09:00 IST). Push and provider
 jobs are currently scheduled daily. Time-sensitive delivery and provider queue
 throughput require a suitably frequent authorized scheduler. Vercel plan limits
 apply. Never invoke a production job endpoint as a harmless health probe.
+
+## Scheduled job and delivery evidence
+
+Open **Administration → Integration readiness → Scheduled job history**.
+Authenticated scheduled endpoint runs and manual admin runs are labelled separately.
+A finished run means the handler returned, including when a provider is disabled.
+A STARTED entry without a matching finish can indicate an interrupted invocation.
+The history begins with this release and cannot reconstruct earlier executions.
+
+The email job checks up to three previously accepted or deferred Brevo messages
+with stored references per run. It records matching delivery events without
+resending. Use Email operations → Check delivery for a specific message.
+A provider DELIVERED event confirms provider-reported delivery, not inbox placement.
+
+The production operator still needs to assign actual manager/team mappings, confirm
+a current Supabase backup and apply the Realtime SQL, check Vercel scheduler logs,
+and verify provider and device tests using approved test accounts. The app does not
+grant access to external providers or sign mobile builds automatically.

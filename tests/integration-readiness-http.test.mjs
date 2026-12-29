@@ -19,11 +19,20 @@ test('readiness endpoint is restricted to admins and reads the active database',
   const request=(path,method='GET',body,cookie)=>fetch(base+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},body:body?JSON.stringify(body):undefined});
   const login=async username=>{const r=await request('/login','POST',{username,password:'test-only-password-123'});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0]};
   assert.equal((await request('/admin/integration-readiness')).status,401);
+  assert.equal((await request('/admin/job-history')).status,401);
   const admin=await login('admin');
   const team=await request('/teams','POST',{name:'Test team'},admin);assert.equal(team.status,201);
   const user=await request('/users','POST',{name:'Agent',username:'agent',role:'ASSOCIATE',team_id:(await team.json()).id,password:'test-only-password-123'},admin);assert.equal(user.status,201);
   const agent=await login('agent');
   assert.equal((await request('/admin/integration-readiness','GET',undefined,agent)).status,403);
+  assert.equal((await request('/admin/job-history','GET',undefined,agent)).status,403);
+  // Provider is disabled and this isolated server has no credentials.
+  assert.equal((await request('/provider/run','POST',{},admin)).status,200);
+  const history=await (await request('/admin/job-history','GET',undefined,admin)).json();
+  assert.equal(history.runs[0].name,'provider');
+  assert.equal(history.runs[0].source,'admin');
+  assert.equal(history.runs[0].status,'FINISHED');
+
   const response=await request('/admin/integration-readiness','GET',undefined,admin);assert.equal(response.status,200);
   const body=await response.json();
   assert.equal(body.providerRequestsMade,false);

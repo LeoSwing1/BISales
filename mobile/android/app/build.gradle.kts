@@ -5,6 +5,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing is supplied by the build operator. Never use debug keys for distribution.
+val signingValues = listOf("BI_ANDROID_KEYSTORE_PATH", "BI_ANDROID_STORE_PASSWORD",
+    "BI_ANDROID_KEY_ALIAS", "BI_ANDROID_KEY_PASSWORD").associateWith { System.getenv(it) }
+val hasReleaseSigning = signingValues.values.all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.example.bi_sales_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -21,7 +26,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.bi_sales_mobile"
+        applicationId = "com.bharatinfotechs.bisales"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,15 +35,32 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(signingValues.getValue("BI_ANDROID_KEYSTORE_PATH")!!)
+                storePassword = signingValues.getValue("BI_ANDROID_STORE_PASSWORD")
+                keyAlias = signingValues.getValue("BI_ANDROID_KEY_ALIAS")
+                keyPassword = signingValues.getValue("BI_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
 }
 
 flutter {
     source = "../.."
+}
+
+// Fail release builds without operator-managed signing material.
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.project == project && it.name.contains("Release", ignoreCase = true) }) {
+        require(hasReleaseSigning) { "Release signing requires BI_ANDROID_KEYSTORE_PATH, BI_ANDROID_STORE_PASSWORD, BI_ANDROID_KEY_ALIAS and BI_ANDROID_KEY_PASSWORD." }
+        require(file(signingValues.getValue("BI_ANDROID_KEYSTORE_PATH")!!).isFile) { "Release keystore not found." }
+    }
 }
