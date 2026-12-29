@@ -62,8 +62,16 @@ export function safePgError(error){
 // transaction. Set search_path only inside the transaction, never in startup options.
 export async function pgTransaction(pool,fn,{lock=false}={}){
  const client=await pool.connect();let failed;
- try{await client.query('BEGIN');await client.query('SET LOCAL search_path TO bi_sales, pg_catalog');if(lock)await client.query('SELECT pg_advisory_xact_lock(782114)');const result=await fn(client);await client.query('COMMIT');return result}
- catch(e){try{await client.query('ROLLBACK')}catch(rollback){failed=rollback}throw e}
- finally{client.release(failed)}
+ // Checked-out clients can emit errors between queries. Discard a broken
+ // connection and propagate the failure to the transaction caller.
+ const onClientError=error=>{failed=error};
+ client.on('error',onClientError);
+ try{
+  await client.query('BEGIN');await client.query('SET LOCAL search_path TO bi_sales, pg_catalog');
+  if(lock)await client.query('SELECT pg_advisory_xact_lock(782114)');
+  const result=await fn(client);if(failed)throw failed;
+  await client.query('COMMIT');if(failed)throw failed;return result
+ }catch(e){if(!failed){try{await client.query('ROLLBACK')}catch(rollback){failed=rollback}}throw failed||e}
+ finally{client.release(failed);client.removeListener('error',onClientError)}
 }
 export async function initializePostgres(pool,root){return pgTransaction(pool,async client=>{await client.query(readFileSync(join(root,'schema.postgres.sql'),'utf8'))},{lock:true})}
