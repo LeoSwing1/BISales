@@ -33,7 +33,15 @@ export function productivity({q,one,run,tx,now,check,str,num,high,event,input,js
   if(p==='/api/productivity/score'&&m==='GET'){
    const a=await scoreAllowed(u,num(url.searchParams.get('agent_id'))||u.id),day=url.searchParams.get('day')||istDay(),[from,to]=dayBounds(day);
    check(day<=istDay(),'Future date not supported');
-   const d=await dayRow(a,day);
+   // The score needs one day for one associate. Use the direct aggregate path
+   // instead of the calendar's multi-day grouped queries.
+   const [activity,workday,exception]=await Promise.all([
+    agg(a.id,day),
+    one('SELECT target,submitted_at FROM daily_workdays WHERE agent_id=? AND day=?',a.id,day),
+    one('SELECT agent_id FROM workday_exceptions WHERE agent_id=? AND day=?',a.id,day)
+   ]);
+   const d={...activity,target:day===istDay()?a.target:workday?.target??null,
+    submitted_at:workday?.submitted_at??null,excused:!!exception};
    const audits=await q("SELECT c.id call_id,a.total FROM calls c JOIN audits a ON a.id=(SELECT max(x.id) FROM audits x WHERE x.call_id=c.id) WHERE c.agent_id=? AND c.phase='DONE' AND c.ended_at>=? AND c.ended_at<?",a.id,from,to);
    const reviews=await q('SELECT id,quality,reason,status,requested_by,decided_by,decision_note,created_at FROM score_reviews WHERE agent_id=? AND day=? ORDER BY id DESC',a.id,day);
    const approved=reviews.find(r=>r.status==='APPROVED');
