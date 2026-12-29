@@ -3,6 +3,7 @@ const tables=['teams','users','sessions','leads','calls','audits','comments','no
 let pool;
 try{
  const {config,connectionMode}=postgresConfig();const {Pool}=await pgDriver();pool=new Pool({...config,max:1});
+ pool.on('error',e=>console.error('Idle database connection lost:',safePgError(e)));
  await pgTransaction(pool,async client=>{
   const info=(await client.query('SELECT current_database() AS database, current_setting(\'server_version\') AS version, (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS backend_tls')).rows[0];
   console.log('CONNECTED:',connectionMode,'| Database:',info.database,'| PostgreSQL:',info.version);
