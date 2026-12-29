@@ -146,3 +146,31 @@ test('management client reviews are private, version-bound and preserve history'
  assert.equal((await send(admin,'/client-reviews/'+id,{revision:fresh.revision,decision:'CHANGES_REQUESTED',reason:'Check source'})).status,200);
  const events=(await get(agent,'/leads/'+id)).data.events;assert.equal(events.filter(e=>e.action==='CLIENT_DATA_REVIEWED').length,2);
 });
+
+test('isolated test workspace handles 30 mixed customer classifications',async()=>{
+ const categories=['HOT','WARM','COLD','FROZEN','NEW'];
+ // +999 is deliberately unassigned. These fixtures never leave the test database.
+ const rows=Array.from({length:30},(_,i)=>({
+  business:'Isolated fixture '+String(i+1).padStart(2,'0'),
+  phone:'+999000000'+String(i+1).padStart(3,'0'),
+  tags:'ISOLATED_FIXTURE, Website',eligible:true
+ }));
+ const imported=await send(agent,'/leads/import',{rows});
+ assert.equal(imported.status,200);
+ assert.equal(imported.data.added,30);
+ const leads=(await get(agent,'/leads?tag=ISOLATED_FIXTURE&limit=100')).data.rows;
+ assert.equal(leads.length,30);
+ for(const [i,lead] of leads.entries()){
+  const classification=categories[Math.floor(i/6)];
+  if(classification==='NEW')continue;
+  const call=await send(agent,'/calls',{lead_id:lead.id});
+  assert.equal(call.status,201);
+  const result=await send(agent,'/calls/'+call.data.id+'/disposition',{
+   outcome:'CONNECTED',classification,customer_voice:'Synthetic test conversation',
+   associate_voice:'Synthetic test response',tags:'ISOLATED_FIXTURE, Website'
+  });
+  assert.equal(result.status,200);
+ }
+ const final=(await get(agent,'/leads?tag=ISOLATED_FIXTURE&limit=100')).data.rows;
+ for(const category of categories)assert.equal(final.filter(l=>l.status===category).length,6);
+});
