@@ -763,3 +763,10 @@ textarea:not(:placeholder-shown):invalid{
 .decision-steps{padding-left:24px;line-height:1.55}
 .decision-steps li{padding:4px 0}
 .decision-dialog h3:focus{outline:none}
+
+.activity-item{border-bottom:1px solid var(--rule,#d9dce5);padding:14px 0;overflow-wrap:anywhere}
+.activity-item:last-child{border-bottom:0}
+.activity-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 18px;flex-wrap:wrap}
+.activity-heading p,.activity-item p{margin:4px 0}
+.activity-heading time,.activity-item small{font-size:.85rem;color:var(--ink-soft,#536073)}
+.activity-item .actions:empty{display:none}

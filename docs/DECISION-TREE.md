@@ -382,6 +382,24 @@ Destination: `integrations`.
 2. Review the database and provider states.
 3. Follow the indicated action for each unverified or failed service.
 
+## Activity and accountability
+
+### Find who changed a record
+
+Destination: `activity`.
+
+1. Open Activity history.
+2. Filter by date, actor or category.
+3. Review the action and related record reference within your permitted scope.
+
+### Review sign-ins
+
+Destination: `activity`.
+
+1. Open Activity history and select Access.
+2. Review successful and known-account failed sign-ins and sign-outs.
+3. Report unexpected access to the administrator.
+
 ## Something is not working
 
 ### A page will not load
