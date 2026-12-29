@@ -24,12 +24,13 @@ test('activity records actors, scopes teams, protects details and pages history'
   const b=(await post('/teams',{name:'South'},admin)).data.id;
   const pass='test-employee-password-123';
   async function user(username,role,team_id){
-   const r=await post('/users',{username,name:username,role,team_id,password:pass},admin);
+   const r=await post('/users',{username,name:username,role,team_id,password:pass,email:username+'@example.test'},admin);
    assert.equal(r.status,201);return r.data.id;
   }
   const northId=await user('north.agent','ASSOCIATE',a);
   await user('south.agent','ASSOCIATE',b);
   await user('north.manager','MANAGER',a);
+  await user('south.manager','MANAGER',b);
   await user('north.auditor','AUDITOR',a);
   const north=await login('north.agent',pass),south=await login('south.agent',pass);
   const manager=await login('north.manager',pass),auditor=await login('north.auditor',pass);
@@ -56,6 +57,27 @@ test('activity records actors, scopes teams, protects details and pages history'
   assert.ok(!sessions.data.rows.some(r=>r.username==='south.agent'));
   assert.ok(!JSON.stringify(sessions.data).includes('session_hash'));
   assert.ok(sessions.data.rows.some(r=>r.id===northId&&r.browser!=='Unavailable'));
+  // The same scope applies to business APIs, approvals, reports and scheduled mail.
+  assert.equal((await get('/leads/'+sLead,manager)).status,404);
+  assert.equal((await get('/client-reviews',manager)).data.total,1);
+  assert.equal((await get('/client-reviews',admin)).data.total,2);
+  assert.equal((await get('/dashboard',manager)).data.leads,1);
+  assert.deepEqual((await get('/reports?period=day',manager)).data.associates.map(x=>x.name),['north.agent']);
+  assert.equal((await request('/leads/'+nLead,{method:'PATCH',cookie:manager,body:{team_id:b}})).status,403);
+  const fixture=new DatabaseSync(dbPath);
+  const southId=fixture.prepare("SELECT id FROM users WHERE username='south.agent'").get().id;
+  const yesterday=new Date(Date.now()+19800000-86400000).toISOString().slice(0,10)+'T12:00:00+05:30';
+  const insert=fixture.prepare("INSERT INTO calls(lead_id,agent_id,team_id,started_at,ended_at,mode,phase) VALUES(?,?,?,?,?,'MANUAL','DONE')");
+  const at=new Date(yesterday).toISOString();
+  insert.run(nLead,northId,a,at,at);insert.run(sLead,southId,b,at,at);insert.run(sLead,southId,b,at,at);
+  fixture.close();
+  // This isolated server has no provider credentials and workers are disabled.
+  assert.equal((await post('/email/run',{},admin)).status,200);
+  const mailDb=new DatabaseSync(dbPath);
+  const summaries=mailDb.prepare("SELECT recipient,message FROM email_outbox WHERE kind='DAILY_SUMMARY'").all();
+  assert.match(summaries.find(x=>x.recipient==='north.manager@example.test').message,/1 calls started/);
+  assert.match(summaries.find(x=>x.recipient==='south.manager@example.test').message,/2 calls started/);
+  mailDb.close();
   // A later transfer must not expose past team events to the new team.
   const db=new DatabaseSync(dbPath);
   db.prepare('UPDATE users SET team_id=? WHERE id=?').run(b,northId);
@@ -70,5 +92,12 @@ test('activity records actors, scopes teams, protects details and pages history'
   const second=(await get('/activity?before='+first.next,admin)).data;
   assert.ok(second.rows.every(r=>r.id<first.next));
   assert.equal((await post('/activity/visit',{page:'secret arbitrary text'},admin)).status,400);
+  assert.equal((await post('/leads',{business:'Foreign',phone:'9876543212',team_id:b},manager)).status,403);
+  const change=await request('/users/'+northId,{method:'PATCH',cookie:admin,body:{team_id:b}});
+  assert.equal(change.status,200);
+  assert.equal((await get('/me',north)).status,401);
+  const moved=await login('north.agent',pass);
+  assert.equal((await get('/me',moved)).data.team_id,b);
+
  }finally{child.kill();await closed;rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100})}
 });

@@ -36,7 +36,7 @@ CREATE OR REPLACE FUNCTION bi_sales.broadcast_refresh() RETURNS trigger
  END IF;
  IF NEW.action='AUDIT_ASSIGNED' THEN reviewer_id=(NEW.detail::jsonb->>'auditor_id')::integer; END IF;
  IF NEW.action IN ('LOGIN_SUCCESS','LOGOUT_SUCCESS','AVAILABILITY_CHANGED','DAILY_SUBMITTED') THEN SELECT u.team_id INTO actor_team FROM bi_sales.users u WHERE u.id=NEW.actor_id; END IF;
- FOR dest IN SELECT ch.topic FROM bi_sales.realtime_channels ch JOIN bi_sales.sessions s ON s.token=ch.session_hash JOIN bi_sales.users u ON u.id=s.user_id WHERE u.active=1 AND ch.expires>extract(epoch from now())*1000 AND s.expires>extract(epoch from now())*1000 AND (u.role IN ('ADMIN','MANAGER') OR u.id=NEW.actor_id OR u.id=owner_id OR u.id=agent_id OR u.id=previous_owner OR u.id=reviewer_id OR (u.role IN ('TL','AUDITOR') AND (u.team_id=target_team OR u.team_id=previous_team OR u.team_id=actor_team))) LOOP
+ FOR dest IN SELECT ch.topic FROM bi_sales.realtime_channels ch JOIN bi_sales.sessions s ON s.token=ch.session_hash JOIN bi_sales.users u ON u.id=s.user_id WHERE u.active=1 AND ch.expires>extract(epoch from now())*1000 AND s.expires>extract(epoch from now())*1000 AND (u.role='ADMIN' OR u.id=NEW.actor_id OR u.id=owner_id OR u.id=agent_id OR u.id=previous_owner OR u.id=reviewer_id OR (u.role IN ('MANAGER','TL','AUDITOR') AND (u.team_id=target_team OR u.team_id=previous_team OR u.team_id=actor_team))) LOOP
    PERFORM realtime.send('{}'::jsonb,'refresh',dest.topic,true);
  END LOOP;
  RETURN NEW;

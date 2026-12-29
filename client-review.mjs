@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 
 // Review decisions are appended to the existing event history. A revision binds
 // each decision to the exact stored client details and conversation notes.
-export function clientReviews({q,one,run,tx,now,check,str,num,high,getLead,event,input,json}){
+export function clientReviews({q,one,run,tx,now,check,str,num,high,scope,getLead,event,input,json}){
  async function snapshot(lead){
   const calls=await q('SELECT id,phase,outcome,classification,customer_voice,associate_voice,remarks,tags,follow_up,record_consent,recording_name FROM calls WHERE lead_id=? ORDER BY id',lead.id);
   const procurement=await one('SELECT source_ref,verification,decision_maker,contact_basis,services,notes FROM procurement WHERE lead_id=?',lead.id);
@@ -22,10 +22,10 @@ export function clientReviews({q,one,run,tx,now,check,str,num,high,getLead,event
   if(p==='/api/client-reviews'&&m==='GET'){
    check(high(u),'Management approval required',403);
    const offset=Math.max(0,Math.min(1000000,Math.floor(Number(url.searchParams.get('offset'))||0)));
-   const leads=await q('SELECT * FROM leads ORDER BY updated_at DESC,id DESC LIMIT 50 OFFSET ?',offset);
+   const [where,args]=scope(u,'lead','l');const leads=await q('SELECT l.* FROM leads l WHERE '+where+' ORDER BY l.updated_at DESC,l.id DESC LIMIT 50 OFFSET ?',...args,offset);
    const rows=[];
    for(const l of leads){const r=await state(l);rows.push({id:l.id,business:l.business,updated_at:l.updated_at,status:r.status,reviewed_at:r.reviewed_at})}
-   json(res,200,{rows,total:(await one('SELECT count(*) n FROM leads')).n,offset});return true;
+   json(res,200,{rows,total:(await one('SELECT count(*) n FROM leads l WHERE '+where,...args)).n,offset});return true;
   }
   const match=p.match(/^\/api\/client-reviews\/(\d+)$/);
   if(!match)return false;
