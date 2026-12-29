@@ -72,3 +72,5 @@ CREATE TABLE IF NOT EXISTS incentive_awards(agent_id INTEGER NOT NULL REFERENCES
 CREATE INDEX IF NOT EXISTS calls_agent_ended ON calls(agent_id,ended_at);
 CREATE INDEX IF NOT EXISTS calls_agent_started ON calls(agent_id,started_at);
 CREATE INDEX IF NOT EXISTS sales_agent_approved ON sales(agent_id,approved_at);
+
+CREATE TABLE IF NOT EXISTS reporting_lines(employee_id INTEGER PRIMARY KEY REFERENCES users(id),manager_id INTEGER NOT NULL REFERENCES users(id),status TEXT NOT NULL CHECK(status IN ('PENDING','APPROVED','REJECTED')),reviewed_by INTEGER REFERENCES users(id),updated_at TEXT NOT NULL);
