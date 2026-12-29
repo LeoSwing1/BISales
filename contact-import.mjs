@@ -91,6 +91,9 @@ export async function previewContacts(name,base64){
    rows=await workbookRows(buf);
   }else if(ext==='pdf'){
    if(!buf.subarray(0,5).equals(Buffer.from('%PDF-')))fail(400,'Invalid PDF');
+   // Import the worker explicitly so serverless file tracing includes it.
+   // PDF.js uses its main-thread handler in Node and otherwise resolves a relative worker at runtime.
+   await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
    const pdf=await import('pdfjs-dist/legacy/build/pdf.mjs');
    const doc=await pdf.getDocument({data:new Uint8Array(buf),isEvalSupported:false,useSystemFonts:false,disableFontFace:true,stopAtErrors:true}).promise;
    try{
