@@ -5,7 +5,7 @@ import {renderTemplate} from './browser-context.mjs';
 const evaluate=(expression,role='ASSOCIATE')=>JSON.parse(JSON.stringify(renderTemplate(expression,{role})));
 test('decision tree has actionable steps for each business area',()=>{
  const root=evaluate('decisionTree()');
- assert.equal(root.choices.length,9);
+ assert.equal(root.choices.length,10);
  const leaves=root.choices.flatMap(n=>n.choices);
  assert.ok(leaves.length>=35);
  for(const leaf of leaves){

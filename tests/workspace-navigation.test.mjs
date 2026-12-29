@@ -27,7 +27,7 @@ const REQUIRED_ADMIN_TREE=[
  ['Team',[['teamspace','My team'],['team','Team & users'],['allocation','Lead allocation'],['workrules','Workday management']]],
  ['Quality',[['audits','Audit queue'],['auditassign','Review assignments'],['coaching','Coaching'],['floor','Live floor']]],
  ['Revenue',[['revenue','Revenue & handover'],['commissions','Commissions']]],
- ['Reports',[['productivity','Team productivity'],['reports','Performance reports']]],
+ ['Reports',[['activity','Activity history'],['productivity','Team productivity'],['reports','Performance reports']]],
  ['Account',[['profile','My profile'],['notifications','Notifications'],['loginactivity','Sign-in activity'],['settings','Settings']]],
  ['Administration',[['email','Email operations'],['tagcatalog','Tag catalogue'],['integrations','Integration readiness']]]
 ];

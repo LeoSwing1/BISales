@@ -45,7 +45,7 @@ const field=(name,label,value='',type='text',required=false,wide=false)=>`<label
 function formData(form){const b=Object.fromEntries(new FormData(form));for(const el of form.querySelectorAll('input[type=checkbox]'))b[el.name]=el.checked;for(const k of ['follow_up'])if(b[k])b[k]=new Date(b[k]).toISOString();return b}
 function table(headers,rows){return rows.length?`<div class="tablewrap"><table role="table"><thead><tr>${headers.map(h=>`<th scope="col">${E(h||'Actions')}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td data-label="${E(headers[i]||'Actions')}"><div class="cell-content">${x}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">No records yet.</div>'}
 function title(t,d,actions=''){return `<div class="head"><div><h1>${E(t)}</h1><div class="muted">${E(d)}</div></div><div class="row">${actions}</div></div>`}
-const navIcons={clientreviews:'✓',tools:'☰',workspace:'⌂',datasheet:'▤',entry:'＋',teamspace:'♟',profile:'◎',dashboard:'◈',productivity:'◷',workday:'◎',leads:'▤',pipeline:'▥',queue:'☎',calls:'◷',reminders:'◉',reports:'▧',allocation:'⇄',audits:'✓',floor:'▦',team:'♟',notifications:'◌',settings:'⚙',procurement:'✚',campaigns:'⚑',coaching:'✎',commissions:'₹',email:'✉',loginactivity:'◈',command:'▦',auditassign:'✓',revenue:'₹',tagcatalog:'◇',workrules:'◷',integrations:'◐'};
+const navIcons={clientreviews:'✓',tools:'☰',workspace:'⌂',datasheet:'▤',entry:'＋',teamspace:'♟',profile:'◎',dashboard:'◈',productivity:'◷',workday:'◎',leads:'▤',pipeline:'▥',queue:'☎',calls:'◷',reminders:'◉',reports:'▧',allocation:'⇄',audits:'✓',floor:'▦',team:'♟',notifications:'◌',settings:'⚙',procurement:'✚',campaigns:'⚑',coaching:'✎',commissions:'₹',email:'✉',loginactivity:'◈',command:'▦',auditassign:'✓',revenue:'₹',tagcatalog:'◇',workrules:'◷',integrations:'◐',activity:'≡'};
 // One navigation map drives the desktop sidebar, mobile menu and page headings.
 const navigationGroups=[
  ['workspace-group','Workspace',['workspace','command','workday']],
@@ -53,7 +53,7 @@ const navigationGroups=[
  ['team-group','Team',['teamspace','team','allocation','workrules']],
  ['quality-group','Quality',['audits','auditassign','coaching','floor']],
  ['revenue-group','Revenue',['revenue','commissions']],
- ['insights-group','Reports',['productivity','reports']],
+ ['insights-group','Reports',['activity','productivity','reports']],
  ['account-group','Account',['profile','notifications','loginactivity','settings']],
  ['admin-group','Administration',['email','tagcatalog','integrations']]
 ];
@@ -71,6 +71,7 @@ function workspaceItems(){
  let nav=[['workspace','Home'],...(canWrite()?[['entry','Add customer']]:[]),['datasheet',me.role==='ASSOCIATE'?'My customer records':'Customer records'],['teamspace','My team'],['profile','My profile'],['workday',me.role==='ASSOCIATE'?'My daily activity':'Daily activity'],...(me.role!=='AUDITOR'?[['productivity',me.role==='ASSOCIATE'?'My productivity':'Team productivity']]:[]),...(canAudit()?[['command','Command centre'],['auditassign','Review assignments'],...((isHigh()||me.role==='TL')?[['workrules','Workday management']]:[]),...(isHigh()?[['tagcatalog','Tag catalogue']]:[])]:[]),...(me.role!=='AUDITOR'?[['revenue','Revenue & handover']]:[]),['leads','Lead directory'],['procurement','Prospect research'],['campaigns','Campaigns'],['pipeline','Sales pipeline'],['calls','Conversation history'],['reminders','Follow-ups'],['reports','Performance reports'],['coaching','Coaching'],...(me.role!=='AUDITOR'?[['commissions','Commissions']]:[]),...((isHigh()||me.role==='TL')?[['allocation','Lead allocation']]:[]),...(canAudit()?[['audits','Audit queue'],['floor','Live floor']]:[]),...(me.role==='ADMIN'?[['team','Team & users'],['email','Email operations'],['integrations','Integration readiness']]:[]),['notifications','Notifications'],['loginactivity','Sign-in activity'],['settings','Settings']];if(me.role==='ASSOCIATE')nav=nav.filter(([key])=>['workspace','entry','datasheet','teamspace','profile','workday','productivity','leads','calls','reminders','reports','coaching','commissions','revenue','notifications','loginactivity','settings'].includes(key));
 
  if(isHigh())nav.push(['clientreviews','Client reviews']);
+ nav.push(['activity','Activity history']);
 
  return nav;
 }
@@ -103,7 +104,7 @@ function mobileNav(nav,role){
 function mobileWorkspaceMenu(nav){
  return `<dialog class="workspace-menu" id="workspace-menu" aria-labelledby="workspace-menu-title"><div class="workspace-menu-head"><div><h2 id="workspace-menu-title">Workspace menu</h2><small>${E(human(me.role))}</small></div><button type="button" data-action="closenav" aria-label="Close workspace menu">×</button></div><nav class="nav workspace-menu-links" aria-label="All workspace sections">${workspaceNav(nav,true)}</nav></dialog>`;
 }
-function layout(content,liveRoot=null){if(liveRoot){if(!liveRoot.isConnected)return;const fragment=document.createElement("template");fragment.innerHTML=content;const fresh=fragment.content.querySelector("[data-live-list]");if(fresh)liveRoot.replaceChildren(...fresh.childNodes);return;}if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}applyDirection();const nav=workspaceItems();app.innerHTML=`<div class="layout"><a class="skip-link" href="#main-content">Skip to main content</a><aside class="desktop-sidebar"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><nav class="nav" aria-label="Workspace pages">${workspaceNav(nav)}</nav><div class="asidefoot">Bharat Infotechs</div></aside><div class="main"><header class="top"><div class="top-label"><small>${E(navigationGroupFor(currentNavKey(),nav)?.label||'BI Sales')} / BI Sales</small><b>${E(nav.find(x=>x[0]===currentNavKey())?.[1]||'Workspace')}</b></div><div class="row desktop-top-actions"><button type="button" class="cmd-open" data-action="palette" aria-label="Quick search"><span aria-hidden="true">\u2315</span> Search <kbd>Ctrl K</kbd></button><button type="button" data-action="nav:profile">${E(me.name)} · Profile</button><button type="button" data-action="nav:notifications">Notifications <span data-unread-count class="unread-count" ${unreadCount?'':'hidden'}>${unreadCount>99?'99+':E(unreadCount)}</span></button></div><div class="mobile-top-actions"><button type="button" data-action="nav:notifications" aria-label="Notifications">🔔 ${unreadBadge()}</button><button type="button" data-action="nav:profile" aria-label="My profile">◎</button></div></header>${learningBar()}<main id="main-content" tabindex="-1">${learningTip(currentNavKey())}${openCall&&me.role!=='ASSOCIATE'?`<div class="callnotice"><span><b>Open call ${cid(openCall.id)}</b> · Disposition required before the next call.</span>${button('Resume','call:'+openCall.id)}</div>`:''}${content}</main></div>${mobileNav(nav,me.role)}${mobileWorkspaceMenu(nav)}</div>`}
+function layout(content,liveRoot=null){if(!liveRoot)trackWorkspacePage();if(liveRoot){if(!liveRoot.isConnected)return;const fragment=document.createElement("template");fragment.innerHTML=content;const fresh=fragment.content.querySelector("[data-live-list]");if(fresh)liveRoot.replaceChildren(...fresh.childNodes);return;}if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}applyDirection();const nav=workspaceItems();app.innerHTML=`<div class="layout"><a class="skip-link" href="#main-content">Skip to main content</a><aside class="desktop-sidebar"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><nav class="nav" aria-label="Workspace pages">${workspaceNav(nav)}</nav><div class="asidefoot">Bharat Infotechs</div></aside><div class="main"><header class="top"><div class="top-label"><small>${E(navigationGroupFor(currentNavKey(),nav)?.label||'BI Sales')} / BI Sales</small><b>${E(nav.find(x=>x[0]===currentNavKey())?.[1]||'Workspace')}</b></div><div class="row desktop-top-actions"><button type="button" class="cmd-open" data-action="palette" aria-label="Quick search"><span aria-hidden="true">\u2315</span> Search <kbd>Ctrl K</kbd></button><button type="button" data-action="nav:profile">${E(me.name)} · Profile</button><button type="button" data-action="nav:notifications">Notifications <span data-unread-count class="unread-count" ${unreadCount?'':'hidden'}>${unreadCount>99?'99+':E(unreadCount)}</span></button></div><div class="mobile-top-actions"><button type="button" data-action="nav:notifications" aria-label="Notifications">🔔 ${unreadBadge()}</button><button type="button" data-action="nav:profile" aria-label="My profile">◎</button></div></header>${learningBar()}<main id="main-content" tabindex="-1">${learningTip(currentNavKey())}${openCall&&me.role!=='ASSOCIATE'?`<div class="callnotice"><span><b>Open call ${cid(openCall.id)}</b> · Disposition required before the next call.</span>${button('Resume','call:'+openCall.id)}</div>`:''}${content}</main></div>${mobileNav(nav,me.role)}${mobileWorkspaceMenu(nav)}</div>`}
 // Which interface direction a page uses. The three screens have different jobs:
 // an associate entering customers on a phone, a manager reading records all day,
 // and a command centre left open on a monitor across the room. The scope is a
@@ -183,7 +184,7 @@ document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette()}
 });
 
-let loginIntroPlayed=false;function login(error='',username=''){setScope('ledger');if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}const intro=!loginIntroPlayed;loginIntroPlayed=true;app.innerHTML=`<div class="login login-stage ${intro?'intro':''}"><div class="login-grid"><div class="card login-panel"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div>${learningBar()}<div class="eyebrow">SALES OPERATIONS PLATFORM</div><h1>Welcome back</h1>${learningTip("login")}<p class="muted">Sign in to your sales workspace.</p><p class="security-note">For account security, each sign-in is logged with device and approximate network location. A security email is sent to your registered address.</p>${error?`<div class="notice error" role="alert">${E(error)} ${button('Retry connection','retryboot')}</div>`:''}<form data-form="login">${field('username','Username',username,'text',true).replace('<input ','<input autocomplete="username" ')}<div class="password-field">${field('password','Password','','password',true).replace('new-password','current-password').replace('<input ','<input id="login-password" ')}<button type="button" aria-controls="login-password" data-action="showpassword" aria-label="Show password" aria-pressed="false">Show</button></div><button class="primary">Sign in</button></form><div class="actions">${button('Forgot password?','forgot')}<button type="button" data-install>Install BI Sales</button></div></div><div class="login-brand"><div class="brand-emblem"><img class="brand-image brand-seal" src="/brand-seal.webp" alt="Bharat Infotechs seal"></div><div class="brand-word">BHARAT INFOTECHS</div><div class="brand-sub">BI SALES · SALES OPERATIONS</div><p>Connect. Document. Convert.</p></div></div></div>`}
+let loginIntroPlayed=false;function login(error='',username=''){resetActivityState();setScope('ledger');if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}const intro=!loginIntroPlayed;loginIntroPlayed=true;app.innerHTML=`<div class="login login-stage ${intro?'intro':''}"><div class="login-grid"><div class="card login-panel"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div>${learningBar()}<div class="eyebrow">SALES OPERATIONS PLATFORM</div><h1>Welcome back</h1>${learningTip("login")}<p class="muted">Sign in to your sales workspace.</p><p class="security-note">For account security, each sign-in is logged with device and approximate network location. A security email is sent to your registered address.</p>${error?`<div class="notice error" role="alert">${E(error)} ${button('Retry connection','retryboot')}</div>`:''}<form data-form="login">${field('username','Username',username,'text',true).replace('<input ','<input autocomplete="username" ')}<div class="password-field">${field('password','Password','','password',true).replace('new-password','current-password').replace('<input ','<input id="login-password" ')}<button type="button" aria-controls="login-password" data-action="showpassword" aria-label="Show password" aria-pressed="false">Show</button></div><button class="primary">Sign in</button></form><div class="actions">${button('Forgot password?','forgot')}<button type="button" data-install>Install BI Sales</button></div></div><div class="login-brand"><div class="brand-emblem"><img class="brand-image brand-seal" src="/brand-seal.webp" alt="Bharat Infotechs seal"></div><div class="brand-word">BHARAT INFOTECHS</div><div class="brand-sub">BI SALES · SALES OPERATIONS</div><p>Connect. Document. Convert.</p></div></div></div>`}
 function recovery(token=''){app.innerHTML=`<div class="login"><div class="card"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><h1>${token?'Set your password':'Recover your account'}</h1><p class="muted">${token?'Choose a strong password of at least 12 characters.':'Enter the email registered by your administrator.'}</p><form data-form="${token?'recoveryreset':'recoveryrequest'}">${token?`<input type="hidden" name="token" value="${E(token)}">${field('password','New password','','password',true)}${field('confirm','Confirm password','','password',true)}`:field('email','Account email','','email',true)}<button class="primary">${token?'Save password':'Send recovery link'}</button></form><div class="actions">${button('Back to sign in','backlogin')}</div></div></div>`}
 async function emailPage(){const rows=await api('/email/outbox');layout(title('Email operations','Persistent email queue · acceptance is not delivery',button('Send test to my email','emailtest')+button('Process next batch','emailrun','primary'))+`<section class="card"><p class="muted">Welcome, recovery, assignment, quality, commission and reminder notifications are stored in the database. Failed or uncertain sends require provider review.</p>${table(['Type','Recipient','Subject','Status','Updated','Provider / error'],rows.map(r=>[E(human(r.kind)),E(r.recipient),E(r.subject),pill(r.status),E(fmt(r.updated_at)),E(r.provider_id||r.error||'—')+(r.provider_id?button('Check delivery','emailrefresh:'+r.id):'')]))}</section>`)}
 async function refreshContext(){
@@ -198,7 +199,7 @@ async function go(p){page=p;try{
   refreshContext().catch(()=>{});
   return;
  }
- if(p==='tools')return toolsPage();
+ if(p==='tools')return toolsPage();if(p==='activity')return await activityPage();
  layout('<section class="page-loading" role="status"><span class="loading-indicator" aria-hidden="true"></span><div><h2>Opening workspace section</h2><p class="muted">Loading the latest server records.</p></div></section>');
  if(p==='clientreviews')return await clientReviewQueue();
  if(['team','allocation','leads','campaigns','procurement'].includes(p))await refreshContext();
@@ -477,6 +478,7 @@ async function workspaceHome(){
  const actions=[
   button('Command centre','nav:command','primary'),
   button('Data sheets','nav:datasheet'),
+  button('Activity history','nav:activity'),
   ...(me.role==='ADMIN'?[button('Team & users','nav:team')]:[]),
   ...(canWrite()?[button('Add customer','entrymode:lead')]:[])
  ];
@@ -630,6 +632,7 @@ const guideTips={
  auditassign:['Review assignments','Assign eligible conversations to an authorized reviewer.'],
  coaching:['Coaching','Review feedback and acknowledge coaching when requested.'],
  revenue:['Revenue and handover','Review approved sales, receipts and handover records within your permissions.'],
+ activity:['Activity history','Review who performed an action, when it happened and the related record.'],
  integrations:['Integration readiness','Check configuration and verification status. Provider delivery needs a controlled test.'],
  settings:['Settings','Manage your password and notification preferences.']
 };
@@ -728,6 +731,10 @@ function decisionTree(){
    leaf('Investigate missing email',['Open Email operations.','Check the recipient, queue status and provider response.','Review uncertain sends with the provider before retrying to avoid duplicates.'],'email'),
    leaf('Check integration readiness',['Open Integration readiness.','Review the database and provider states.','Follow the indicated action for each unverified or failed service.'],'integrations')
   ]),
+  branch('Activity and accountability',[
+   leaf('Find who changed a record',['Open Activity history.','Filter by date, actor or category.','Review the action and related record reference within your permitted scope.'],'activity'),
+   leaf('Review sign-ins',['Open Activity history and select Access.','Review successful and known-account failed sign-ins and sign-outs.','Report unexpected access to the administrator.'],'activity')
+  ]),
   branch('Something is not working',[
    leaf('A page will not load',['Check your connection and retry the page.','Keep unsaved notes somewhere approved for confidential work.','Report the page name, time and error to your administrator.'],''),
    leaf('I cannot see an action',['Check your signed-in role and team in My profile.','Ask your supervisor whether the action is authorized.','Do not share accounts or attempt to bypass access controls.'],'profile'),
@@ -786,6 +793,73 @@ function openDecisionTree(opener){
  dialog.addEventListener('close',()=>{dialog.remove();if(!document.querySelector('#bi-decision-dialog')&&opener?.isConnected)opener.focus()},{once:true});
  draw();document.body.append(dialog);dialog.showModal();
 }
+
+// Activity views use server-enforced scope. Page visits are client-reported;
+// business changes and sign-ins are recorded by the server.
+let lastTrackedPage='',activityFilters={},activityCursor=null,activityBusy=false,activityRequest=0,activityExpanded=false;
+function resetActivityState(){lastTrackedPage='';activityFilters={};activityCursor=null;activityExpanded=false;activityRequest++;activityBusy=false}
+function trackWorkspacePage(){
+ if(!me)return;
+ const key=({'lead-detail':'leads','call-detail':'calls','productivity-detail':'productivity','user-profile':'team',tools:'workspace'})[page]||page;
+ const signature=me.id+':'+key;
+ if(!key||signature===lastTrackedPage)return;
+ lastTrackedPage=signature;
+ api('/activity/visit','POST',{page:key}).catch(()=>{});
+}
+const activityLabel=s=>human(s).toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+const activityCategories=['access','customers','conversations','quality','productivity','revenue','communication','administration','navigation'];
+function activityRows(rows){
+ return rows.map(r=>{
+  const system=r.action==='INCOMPLETE_CALL_ALERT',failed=r.action==='LOGIN_FAILED';
+  const actor=system?'System':failed?'Attempt against '+(r.name||'account'):r.name||'Unknown account';
+  const refs=[r.lead_id?'Customer BI-'+String(r.lead_id).padStart(6,'0'):'',r.call_id?'Call '+r.call_id:'',r.subject_name?'Related: '+r.subject_name:''].filter(Boolean);
+  const details=[r.details?.status,r.details?.decision,r.details?.classification,r.details?.outcome,r.details?.day,r.details?.page?'Section: '+activityLabel(r.details.page):'',Array.isArray(r.details?.fields)&&r.details.fields.length?'Fields: '+r.details.fields.join(', '):'',r.details?.campaign_id?'Campaign '+r.details.campaign_id:'',r.details?.sale_id?'Sale '+r.details.sale_id:'',r.details?.target?'Target '+r.details.target:''].filter(Boolean);
+  return `<article class="activity-item"><div class="activity-heading"><div><b>${E(activityLabel(r.action))}</b><p>${E(actor)}${!system&&r.username?' · '+E(r.username):''}${!system&&r.role?' · '+E(r.role):''}</p></div><time datetime="${E(r.created_at)}">${E(fmt(r.created_at))}</time></div>
+   <small>${E(r.team_name||'Team not recorded')}${r.legacy?' · Older record':''}${r.action==='WORKSPACE_PAGE_OPENED'?' · Browser-reported':''}</small>
+   ${refs.length?`<p>${E(refs.join(' · '))}</p>`:''}${details.length?`<p class="muted">${E(details.join(' · '))}</p>`:''}
+   <div class="actions">${r.lead_id?button('Open customer','lead:'+r.lead_id):''}${r.call_id?button('Open conversation','call:'+r.call_id):''}</div></article>`;
+ }).join('')||'<div class="empty">No activity matches these filters.</div>';
+}
+async function activityPage(){
+ page='activity';activityExpanded=false;
+ const scope=me.role==='ADMIN'?'All teams': ['MANAGER','TL'].includes(me.role)&&me.team_id!=null?'Your team and your actions':me.role==='AUDITOR'?'Your actions and team quality reviews':'Your activity and assigned actions';
+ layout(title('Activity history',scope+' · India Standard Time')+`<section class="card"><h2>Recent connections</h2><p class="muted">Browser signals within the last 2 minutes. This does not establish attendance.</p><div data-activity-sessions>Loading connections…</div></section><section class="card"><form data-activity-filter><div class="fields">
+  <label>Actor name or username<input name="search" maxlength="80" value="${E(activityFilters.search||'')}"></label>
+  <label>Date (IST)<input type="date" name="day" value="${E(activityFilters.day||'')}"></label>
+  <label>Category<select name="category">${opts([{value:'',label:'All categories'},...activityCategories.map(v=>({value:v,label:activityLabel(v)}))],activityFilters.category||'')}</select></label>
+  ${me.role==='ADMIN'?`<label>Team ID (optional)<input name="team" type="number" min="1" value="${E(activityFilters.team||'')}"></label>`:''}
+  </div><div class="actions"><button class="primary">Apply filters</button><button type="button" data-activity-action="clear">Clear</button><button type="button" data-activity-action="refresh">Refresh</button></div></form></section>
+  <section class="card"><p class="muted" data-activity-status>Loading activity…</p><div data-activity-list></div><div class="actions"><button type="button" data-activity-action="more" hidden>Load older activity</button></div></section>`);
+ await Promise.all([loadActivity(),loadActivitySessions()]);
+}
+async function loadActivitySessions(){
+ const root=app.querySelector('[data-activity-sessions]');if(!root)return;
+ try{const d=await api('/activity/sessions');if(!root.isConnected)return;root.innerHTML=d.rows.map(r=>`<div class="activity-item"><b>${E(r.name)}</b> · ${E(r.role)}<p>${E(r.device)} · ${E(r.browser)} / ${E(r.os)}<br>Signed in ${E(fmt(r.started_at))} · Last signal ${E(fmt(r.last_seen_at))}<br>Approximate network location: ${E(r.location)}</p></div>`).join('')||'<p>No recent browser signals in your scope.</p>';}catch(e){if(root.isConnected)root.textContent='Connections unavailable. '+e.message}
+}
+async function loadActivity(more=false){
+ const root=app.querySelector('[data-activity-list]');if(!root)return;
+ const request=++activityRequest;activityBusy=true;activityExpanded=more||activityExpanded;const status=app.querySelector('[data-activity-status]'),buttonMore=app.querySelector('[data-activity-action="more"]');
+ try{
+  const params=new URLSearchParams(Object.entries(activityFilters).filter(([,v])=>v));
+  if(more&&activityCursor)params.set('before',activityCursor);
+  const d=await api('/activity?'+params);
+  if(!root.isConnected||request!==activityRequest)return;
+  if(more)root.insertAdjacentHTML('beforeend',activityRows(d.rows));else root.innerHTML=activityRows(d.rows);
+  activityCursor=d.next;buttonMore.hidden=!d.next;status.textContent=d.scope+' · Updated '+clockText();
+ }catch(e){if(root.isConnected)status.textContent='Activity could not be loaded. '+e.message}
+ finally{if(request===activityRequest)activityBusy=false}
+}
+setInterval(()=>{if(me&&page==='activity'&&!document.hidden&&!activityBusy&&!activityExpanded&&!app.querySelector('form:focus-within')){loadActivity();loadActivitySessions()}},30000);
+app.addEventListener('submit',e=>{
+ const form=e.target.closest('[data-activity-filter]');if(!form)return;
+ e.preventDefault();activityFilters=Object.fromEntries(new FormData(form));activityCursor=null;activityExpanded=false;loadActivity();
+});
+app.addEventListener('click',e=>{
+ const action=e.target.closest('[data-activity-action]')?.dataset.activityAction;if(!action)return;
+ if(action==='clear'){activityFilters={};activityCursor=null;activityExpanded=false;activityPage();return}
+ if(action==='refresh'){activityCursor=null;activityExpanded=false;loadActivity();loadActivitySessions();return}
+ if(action==='more'&&activityCursor)loadActivity(true);
+});
 function updateLearningUI(){
  for(const el of document.querySelectorAll('[data-learning="tutorial"]')){
   el.setAttribute('aria-pressed',String(tutorialEnabled));
