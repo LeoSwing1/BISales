@@ -7,7 +7,7 @@ test('pooler URI parsing, encoded password and verified TLS',()=>{const p=postgr
 test('reject placeholders and insecure remote TLS, without leaking credentials',()=>{assert.throws(()=>postgresConfig({DATABASE_URL:uri.replace('Some%40pass%3Aword','[YOUR-DATABASE-PASSWORD]')}),/placeholder/);assert.throws(()=>postgresConfig({DATABASE_URL:uri.replace('verify-full','disable')}),/TLS is mandatory/);assert.equal(postgresConfig({DATABASE_URL:'postgresql://test:pass@localhost:5432/test?sslmode=disable'}).config.ssl,false);assert.ok(!safePgError(Object.assign(new Error(uri),{code:'28P01'})).includes('Some'));});
 test('transaction pooler setup is scoped, committed and released',async()=>{const seen=[];const client={query:async sql=>{seen.push(sql);return {rows:[{id:1}]}},release:e=>seen.push(e?'bad release':'release')};const pool={connect:async()=>client};await pgTransaction(pool,c=>c.query('SELECT 1'),{lock:true});assert.deepEqual(seen,['BEGIN','SET LOCAL search_path TO bi_sales, pg_catalog','SELECT pg_advisory_xact_lock(782114)','SELECT 1','COMMIT','release']);});
 test('failed queries roll back, release, and keep the original error',async()=>{const seen=[];const error=new Error('test error');const c={query:async s=>{seen.push(s);if(s==='FAIL')throw error},release:()=>seen.push('release')};await assert.rejects(pgTransaction({connect:async()=>c},x=>x.query('FAIL')),e=>e===error);assert.deepEqual(seen,['BEGIN','SET LOCAL search_path TO bi_sales, pg_catalog','FAIL','ROLLBACK','release']);});
-test('SQLite parameter and tag query translation',()=>{assert.equal(postgresSQL('SELECT 1 FROM json_each(l.tags) WHERE lower(value)=lower(?) AND l.name LIKE ?'),'SELECT 1 FROM jsonb_array_elements_text(l.tags::jsonb) WHERE lower(value)=lower($1) AND l.name ILIKE $2');});
+test('SQLite parameter and tag query translation',()=>{assert.equal(postgresSQL('SELECT 1 FROM json_each(l.tags) WHERE lower(value)=lower(?) AND l.name LIKE ?'),'SELECT 1 FROM jsonb_array_elements_text(l.tags::jsonb) AS json_each_value(value) WHERE lower(value)=lower($1) AND l.name ILIKE $2');});
 
 import {rootCertificates} from 'node:tls';
 import {X509Certificate} from 'node:crypto';
@@ -25,4 +25,10 @@ test('invalid inline CA fails closed and diagnostics do not expose values',()=>{
 });
 test('legacy missing certificate path still fails closed',()=>{
  assert.throws(()=>postgresConfig({DATABASE_URL:uri,BI_PG_CA_FILE:'/missing/cert.crt'}),/Cannot read PostgreSQL CA certificate/);
+});
+
+test('tag filters expose the SQLite value column in PostgreSQL for every subquery',()=>{
+ const sql=postgresSQL('SELECT 1 FROM json_each(c.tags) WHERE lower(value)=lower(?) OR EXISTS (SELECT 1 FROM audits a,json_each(a.quality_tags) WHERE lower(value)=lower(?))');
+ assert.equal((sql.match(/AS json_each_value\(value\)/g)||[]).length,2);
+ assert.match(sql,/lower\(value\)=lower\(\$2\)/);
 });

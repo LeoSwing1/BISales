@@ -26,7 +26,7 @@ CREATE OR REPLACE FUNCTION bi_sales.broadcast_refresh() RETURNS trigger
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
  DECLARE dest record; target_team integer; owner_id integer; agent_id integer; previous_owner integer; previous_team integer; actor_team integer; reviewer_id integer;
  BEGIN
- IF NEW.action NOT IN ('LEAD_CREATED','LEAD_UPDATED','BULK_ASSIGNED','CALL_STARTED','CALL_DISPOSITION','CALL_AUDITED','AUDIT_ASSIGNED','DAILY_TARGET_UPDATED','COACHING_ASSIGNED','SALE_VALUE_APPROVED','CLIENT_PAYMENT_RECORDED','PROJECT_HANDOVER_UPDATED','COMMISSION_PAID','LOGIN_SUCCESS','LOGOUT_SUCCESS','AVAILABILITY_CHANGED','DAILY_SUBMITTED','INCENTIVE_APPROVED','WORKDAY_EXCEPTION_UPDATED','PROVIDER_RECORDING_IMPORTED','INCOMPLETE_CALL_ALERT') THEN RETURN NEW; END IF;
+ IF NEW.action NOT IN ('LEAD_CREATED','LEAD_UPDATED','CUSTOMER_ENTRY_SAVED','TARGET_REVIEWED','TARGET_ESCALATED','BULK_ASSIGNED','CALL_STARTED','CALL_DISPOSITION','CALL_AUDITED','AUDIT_ASSIGNED','DAILY_TARGET_UPDATED','COACHING_ASSIGNED','SALE_VALUE_APPROVED','CLIENT_PAYMENT_RECORDED','PROJECT_HANDOVER_UPDATED','COMMISSION_PAID','LOGIN_SUCCESS','LOGOUT_SUCCESS','AVAILABILITY_CHANGED','DAILY_SUBMITTED','INCENTIVE_APPROVED','WORKDAY_EXCEPTION_UPDATED','PROVIDER_RECORDING_IMPORTED','INCOMPLETE_CALL_ALERT') THEN RETURN NEW; END IF;
  IF NEW.lead_id IS NOT NULL THEN SELECT l.team_id,l.owner_id INTO target_team,owner_id FROM bi_sales.leads l WHERE l.id=NEW.lead_id; END IF;
  IF NEW.call_id IS NOT NULL THEN SELECT c.team_id,c.agent_id INTO target_team,agent_id FROM bi_sales.calls c WHERE c.id=NEW.call_id; END IF;
  IF NEW.action IN ('DAILY_TARGET_UPDATED','INCENTIVE_APPROVED','WORKDAY_EXCEPTION_UPDATED') THEN SELECT u.team_id,u.id INTO target_team,agent_id FROM bi_sales.users u WHERE u.id=(NEW.detail::jsonb->>'agent_id')::integer; END IF;
@@ -35,6 +35,7 @@ CREATE OR REPLACE FUNCTION bi_sales.broadcast_refresh() RETURNS trigger
    previous_team=(NEW.detail::jsonb->>'previous_team')::integer;
  END IF;
  IF NEW.action='AUDIT_ASSIGNED' THEN reviewer_id=(NEW.detail::jsonb->>'auditor_id')::integer; END IF;
+ IF NEW.action IN ('TARGET_REVIEWED','TARGET_ESCALATED') THEN SELECT u.team_id,u.id INTO target_team,agent_id FROM bi_sales.users u WHERE u.id=(NEW.detail::jsonb->>'agent_id')::integer; END IF;
  IF NEW.action IN ('LOGIN_SUCCESS','LOGOUT_SUCCESS','AVAILABILITY_CHANGED','DAILY_SUBMITTED') THEN SELECT u.team_id INTO actor_team FROM bi_sales.users u WHERE u.id=NEW.actor_id; END IF;
  FOR dest IN SELECT ch.topic FROM bi_sales.realtime_channels ch JOIN bi_sales.sessions s ON s.token=ch.session_hash JOIN bi_sales.users u ON u.id=s.user_id WHERE u.active=1 AND ch.expires>extract(epoch from now())*1000 AND s.expires>extract(epoch from now())*1000 AND (u.role='ADMIN' OR u.id=NEW.actor_id OR u.id=owner_id OR u.id=agent_id OR u.id=previous_owner OR u.id=reviewer_id OR (u.role IN ('MANAGER','TL','AUDITOR') AND (u.team_id=target_team OR u.team_id=previous_team OR u.team_id=actor_team))) LOOP
    PERFORM realtime.send('{}'::jsonb,'refresh',dest.topic,true);

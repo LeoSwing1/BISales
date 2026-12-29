@@ -5,7 +5,7 @@ import { dirname,join } from 'node:path';
 import {databaseMode,postgresConfig,pgDriver,pgTransaction,initializePostgres,safePgError} from './postgres.mjs';
 // A request-local transaction context keeps unrelated SQLite requests out of an open transaction.
 function mutex(){let tail=Promise.resolve();return async fn=>{let release;const next=new Promise(r=>release=r),previous=tail;tail=next;await previous;try{return await fn()}finally{release()}}}
-export function postgresSQL(sql){let n=0;return sql.replace(/json_each\(([a-z_.]+)\)/gi,'jsonb_array_elements_text($1::jsonb)').replace(/\bLIKE\b/g,'ILIKE').replace(/\?/g,()=>'$'+(++n))}
+export function postgresSQL(sql){let n=0;return sql.replace(/json_each\(([a-z_.]+)\)/gi,'jsonb_array_elements_text($1::jsonb) AS json_each_value(value)').replace(/\bLIKE\b/g,'ILIKE').replace(/\?/g,()=>'$'+(++n))}
 // Validate required columns in one round trip. Each EXISTS returns a boolean only.
 export const schemaProbe='SELECT '+[
  ['users','id'],['users','email'],['email_outbox','id'],['auth_limits','key'],

@@ -826,3 +826,15 @@ main{width:100%;max-width:1600px}
 .status-choice input:checked+span{background:var(--nav-active);border-color:var(--accent);color:var(--ink);font-weight:700}
 .status-choice input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:600px){.status-choice span{padding:8px 11px}}
+
+/* File review and forms remain usable within the viewport. */
+form[data-import-confirm] .tablewrap{max-height:min(45vh,420px);overflow:auto}
+form[data-import-confirm] .tablewrap th{position:sticky;top:0;z-index:1}
+@media(max-width:800px){
+ main .head>.row,main .actions{min-width:0;max-width:100%}
+ main .head>.row button,main .actions button{min-height:44px;white-space:normal}
+ main input:not([type=checkbox]):not([type=radio]),main select,main textarea{font-size:16px}
+ form[data-import-confirm] .fields{grid-template-columns:minmax(0,1fr)}
+ .tag-options .row{display:flex;flex-wrap:wrap;gap:7px}
+ .tag-options button{min-height:44px;max-width:100%;white-space:normal}
+}
