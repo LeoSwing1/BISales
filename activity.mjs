@@ -1,9 +1,9 @@
 // Activity details remain private. The feed returns only allowlisted metadata.
 const categories={
- access:['ONBOARDING_DISMISSED','LOGIN_SUCCESS','LOGIN_FAILED','LOGOUT_SUCCESS','PASSWORD_CHANGED','PASSWORD_RESET','ACCOUNT_CREATED','ACCOUNT_UPDATED','ACCOUNT_INVITATION_REQUESTED','TEAM_CREATED'],
+ access:['PROFILE_PREFERENCE_UPDATED','ONBOARDING_DISMISSED','LOGIN_SUCCESS','LOGIN_FAILED','LOGOUT_SUCCESS','PASSWORD_CHANGED','PASSWORD_RESET','ACCOUNT_CREATED','ACCOUNT_UPDATED','ACCOUNT_INVITATION_REQUESTED','TEAM_CREATED','REPORTING_LINE_REQUESTED','REPORTING_LINE_REVIEWED','TEAM_MESSAGE_POSTED'],
  customers:['LEAD_CREATED','LEAD_UPDATED','CUSTOMER_ENTRY_SAVED','CLIENT_DATA_BEFORE_EDIT','CLIENT_DATA_REVIEWED','CLIENT_RECORD_VIEWED','BULK_ASSIGNED','PROCUREMENT_CAPTURED','PROCUREMENT_REVIEWED'],
  conversations:['CALL_STARTED','CALL_DISPOSITION','RECORDING_UPLOADED','RECORDING_ACCESSED','PROVIDER_RECORDING_IMPORTED','TRANSCRIPTION_REQUESTED','AI_INSIGHT_REVIEWED','SPEAKER_REVIEWED'],
- quality:['CALL_AUDITED','AUDIT_ASSIGNED','COACHING_ASSIGNED','COACHING_ACK','COACHING_CLOSE'],
+ quality:['SCORE_REVIEW_REQUESTED','SCORE_REVIEW_DECIDED','CALL_AUDITED','AUDIT_ASSIGNED','COACHING_ASSIGNED','COACHING_ACK','COACHING_CLOSE'],
  productivity:['DAILY_TARGET_UPDATED','MONTHLY_TARGET_UPDATED','AVAILABILITY_CHANGED','DAILY_SUBMITTED','INCENTIVE_APPROVED','WORKDAY_EXCEPTION_UPDATED','INCOMPLETE_CALL_ALERT','TARGET_REVIEWED','TARGET_ESCALATED'],
  revenue:['SALE_VALUE_APPROVED','CLIENT_PAYMENT_RECORDED','PROJECT_HANDOVER_UPDATED','COMMISSION_PAID'],
  communication:['COMMUNICATION_LOGGED','EMAIL_SEND_REQUESTED','EMAIL_ACCEPTED','EMAIL_SEND_NOT_CONFIRMED','EMAIL_DELIVERY_STATUS'],
@@ -29,6 +29,7 @@ export function activityAudit({q,one,run,check,num,now,databaseMode,event}){
  const teamExpr=databaseMode==='postgres'?"(e.detail::jsonb #>> '{_audit,team_id}')":"CAST(json_extract(e.detail,'$._audit.team_id') AS TEXT)";
  const subjectExpr=databaseMode==='postgres'?"(e.detail::jsonb #>> '{_audit,subject_user_id}')":"CAST(json_extract(e.detail,'$._audit.subject_user_id') AS TEXT)";
  async function route(req,res,u,p,m,url,{json}){
+  if(['/api/activity','/api/activity/sessions'].includes(p))check(u.role!=='ASSOCIATE','Activity history is available to authorized supervisors only',403);
   if(p==='/api/activity/sessions'&&m==='GET'){
    const args=[],scope=u.role==='ADMIN'?'1=1':['MANAGER','TL'].includes(u.role)&&u.team_id!=null?'(u.team_id=? OR u.id=?)':'u.id=?';
    if(scope.includes('u.team_id=?'))args.push(u.team_id,u.id);else if(scope==='u.id=?')args.push(u.id);

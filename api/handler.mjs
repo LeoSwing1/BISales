@@ -1,5 +1,15 @@
 // Explicit Vercel Node function: no listener, no schema migration and no worker loop.
-let app;
+let app,attempt=0;
+// Node caches failed ESM evaluations. A fresh URL permits a later invocation to
+// retry initialization after a transient database connection failure.
+function loadApp(){
+ if(!app){
+  const url=new URL('../server.mjs',import.meta.url);
+  if(attempt)url.searchParams.set('startup_retry',String(attempt));
+  app=(attempt?import(url.href):import('../server.mjs')).catch(error=>{app=undefined;attempt++;throw error});
+ }
+ return app;
+}
 export default async function handler(req,res){
  try{
   process.env.BI_SERVERLESS='true';
@@ -15,8 +25,7 @@ export default async function handler(req,res){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
    res.end(JSON.stringify({ok:true,service:'bi-sales'}));return;
   }
-  if(!app)app=import('../server.mjs');
-  const {handleRequest}=await app;
+  const {handleRequest}=await loadApp();
   await handleRequest(req,res);
  }catch(error){
   console.error('BI Sales function initialization:',/^BI Sales startup failed:|^Vercel requires /.test(error.message)?error.message:'Unable to initialize application runtime');

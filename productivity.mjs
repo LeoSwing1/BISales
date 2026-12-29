@@ -7,6 +7,10 @@ export function productivity({q,one,run,tx,now,check,str,num,high,event,input,js
  const teamScope=u=>u.role==='ADMIN'?['1=1',[]]:['MANAGER','TL'].includes(u.role)?['u.team_id=?',[u.team_id??-1]]:['u.id=?',[u.id]];
  const selectAgents=async u=>{check(u.role!=='AUDITOR','Productivity is limited to associates and supervisors',403);const [s,a]=teamScope(u);return q(`SELECT u.id,u.name,u.team_id,u.active,COALESCE(t.target,30) target FROM users u LEFT JOIN daily_targets t ON t.agent_id=u.id WHERE ${s} AND u.role='ASSOCIATE' AND u.active=1 ORDER BY u.name`,...a)};
  const allowed=async(u,id)=>{const a=(await selectAgents(u)).find(a=>a.id===id);check(a,'Associate not found',404);return a};
+ const scoreAllowed=async(u,id)=>{
+  const a=await one("SELECT u.id,u.name,u.team_id,u.active,COALESCE(t.target,30) target FROM users u LEFT JOIN daily_targets t ON t.agent_id=u.id WHERE u.id=? AND u.role='ASSOCIATE' AND u.active=1",id);
+  check(a&&(u.role==='ADMIN'||u.id===a.id||(['MANAGER','TL','AUDITOR'].includes(u.role)&&u.team_id!=null&&u.team_id===a.team_id)),'Associate not found',404);return a;
+ };
  const tokenOf=req=>hash((req.headers.cookie||'').match(/(?:^|;\s*)bi_session=([a-f0-9]+)/)?.[1]||'');
  const recordSession=async(u,token,at=now())=>{await run('INSERT INTO work_sessions(session_hash,user_id,started_at,last_seen_at) VALUES(?,?,?,?) ON CONFLICT(session_hash) DO NOTHING',token,u.id,at,at)};
  const endSession=async(u,token)=>{await run('UPDATE work_sessions SET ended_at=?,end_reason=? WHERE session_hash=? AND user_id=? AND ended_at IS NULL',now(),'SIGNED_OUT',token,u.id);await event(u,'LOGOUT_SUCCESS',null,null)};
@@ -26,6 +30,41 @@ export function productivity({q,one,run,tx,now,check,str,num,high,event,input,js
  async function incompleteAlerts(){const cutoff=new Date(Date.now()-1800000).toISOString();const calls=await q("SELECT c.id,c.lead_id,c.agent_id,c.team_id,c.started_at,u.name FROM calls c JOIN users u ON u.id=c.agent_id WHERE c.phase='OPEN' AND c.started_at<=? AND u.active=1 AND NOT EXISTS(SELECT 1 FROM events e WHERE e.call_id=c.id AND e.action='INCOMPLETE_CALL_ALERT') ORDER BY c.started_at LIMIT 100",cutoff);for(const c of calls)await tx(async()=>{if(!await one("SELECT id FROM calls WHERE id=? AND phase='OPEN'",c.id)||await one("SELECT id FROM events WHERE call_id=? AND action='INCOMPLETE_CALL_ALERT'",c.id))return;const message=`${c.name} has an open call record #${c.id} older than 30 minutes. Complete the disposition or review the record. This does not establish an active phone connection.`;await event({id:c.agent_id},'INCOMPLETE_CALL_ALERT',c.lead_id,c.id);const reviewers=await q("SELECT id FROM users WHERE active=1 AND (role='ADMIN' OR (role IN ('MANAGER','TL') AND team_id=?))",c.team_id??-1);for(const r of [{id:c.agent_id},...reviewers]){await run('INSERT INTO notifications(user_id,call_id,message,created_at) VALUES(?,?,?,?)',r.id,c.id,message,now());await mail.queue(r.id,'INCOMPLETE_CALL',String(c.id),'Incomplete call needs attention',message)}})}
  const hourExpr=databaseMode==='postgres'?"to_char(CAST(ended_at AS timestamptz) AT TIME ZONE 'Asia/Kolkata','HH24')":"strftime('%H',ended_at,'+330 minutes')";
  async function handle(req,res,u,p,m,url){
+  if(p==='/api/productivity/score'&&m==='GET'){
+   const a=await scoreAllowed(u,num(url.searchParams.get('agent_id'))||u.id),day=url.searchParams.get('day')||istDay(),[from,to]=dayBounds(day);
+   check(day<=istDay(),'Future date not supported');
+   const d=await dayRow(a,day);
+   const audits=await q("SELECT c.id call_id,a.total FROM calls c JOIN audits a ON a.id=(SELECT max(x.id) FROM audits x WHERE x.call_id=c.id) WHERE c.agent_id=? AND c.phase='DONE' AND c.ended_at>=? AND c.ended_at<?",a.id,from,to);
+   const reviews=await q('SELECT id,quality,reason,status,requested_by,decided_by,decision_note,created_at FROM score_reviews WHERE agent_id=? AND day=? ORDER BY id DESC',a.id,day);
+   const approved=reviews.find(r=>r.status==='APPROVED');
+   const quality=approved?.quality??(audits.length?Math.round(audits.reduce((n,r)=>n+r.total,0)/audits.length):null);
+   const progress=d.excused||!d.target?null:Math.min(100,Math.round(100*d.connected/d.target));
+   const short=await one("SELECT count(*) n FROM calls WHERE agent_id=? AND phase='DONE' AND outcome='CONNECTED' AND duration>0 AND duration<30 AND ended_at>=? AND ended_at<?",a.id,from,to);
+   const score=progress===null||quality===null?null:Math.round(progress*.7+quality*.3);
+   return json(res,200,{agent:{id:a.id,name:a.name},day,target:d.target,connected:d.connected,attempts:d.attempts,open:!!d.open_call,excused:d.excused,progress,quality,audited:audits.length,short_calls:short.n,submitted:!!d.submitted_at,score,reviews:u.role==='ASSOCIATE'?reviews.filter(r=>r.status==='APPROVED').map(r=>({status:r.status,decision_note:r.decision_note})):reviews}),true
+  }
+  if(p==='/api/productivity/score-review'&&m==='POST'){
+   check(['AUDITOR','TL','MANAGER','ADMIN'].includes(u.role),'Reviewer required',403);
+   const b=await input(req),a=await scoreAllowed(u,num(b.agent_id)),day=str(b.day,10);dayBounds(day);
+   check(a.id!==u.id&&day<=istDay()&&Number.isInteger(b.quality)&&b.quality>=0&&b.quality<=100&&str(b.reason,2000),'Valid quality score and evidence required');
+   await tx(async()=>{
+    check(!await one("SELECT id FROM score_reviews WHERE agent_id=? AND day=? AND status='PENDING'",a.id,day),'A review is already pending',409);
+    await run("INSERT INTO score_reviews(agent_id,day,requested_by,quality,reason,status,created_at) VALUES(?,?,?,?,?,'PENDING',?)",a.id,day,u.id,b.quality,str(b.reason,2000),now());
+    await event(u,'SCORE_REVIEW_REQUESTED',null,null,{agent_id:a.id,day});
+   });return json(res,201,{ok:true}),true
+  }
+  const reviewMatch=p.match(/^\/api\/productivity\/score-review\/(\d+)$/);
+  if(reviewMatch&&m==='POST'){
+   check(high(u),'Manager approval required',403);
+   const b=await input(req);check(['APPROVE','REJECT'].includes(b.decision)&&str(b.note,2000),'Decision and note required');
+   await tx(async()=>{
+    const r=await one('SELECT * FROM score_reviews WHERE id=?',num(reviewMatch[1]));check(r,'Review not found',404);
+    await scoreAllowed(u,r.agent_id);check(r.requested_by!==u.id&&r.agent_id!==u.id,'Independent manager approval required',403);
+    check(r.status==='PENDING','Review already decided',409);
+    await run('UPDATE score_reviews SET status=?,decided_by=?,decision_note=?,decided_at=? WHERE id=?',b.decision==='APPROVE'?'APPROVED':'REJECTED',u.id,str(b.note,2000),now(),r.id);
+    await event(u,'SCORE_REVIEW_DECIDED',null,null,{agent_id:r.agent_id,day:r.day,decision:b.decision});
+   });return json(res,200,{ok:true}),true
+  }
   if(p==='/api/productivity/heartbeat'&&m==='POST'){const token=tokenOf(req);await tx(async()=>{const session=await one('SELECT expires FROM sessions WHERE token=? AND user_id=? AND expires>?',token,u.id,Date.now());check(session,'Session expired',401);await recordSession(u,token);await run('UPDATE work_sessions SET last_seen_at=? WHERE session_hash=? AND ended_at IS NULL',now(),token);await snapshot(u)});const n=await one('SELECT count(*) n FROM notifications WHERE user_id=? AND seen=0',u.id);return json(res,200,{as_of:now(),unread:n.n,...(u.role==='ASSOCIATE'?await presence(u):{})}),true}
   if(p==='/api/productivity/availability'&&m==='POST'){check(u.role==='ASSOCIATE','Associate required',403);const b=await input(req);check(statuses.includes(b.status),'Invalid availability');await tx(async()=>{await run('INSERT INTO employee_availability(agent_id,status,updated_at) VALUES(?,?,?) ON CONFLICT(agent_id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at',u.id,b.status,now());await event(u,'AVAILABILITY_CHANGED',null,null,{status:b.status})});return json(res,200,{ok:true,...await presence(u)}),true}
   if(p==='/api/productivity'&&m==='GET'){const day=url.searchParams.get('day')||istDay();dayBounds(day);check(day<=istDay(),'Future date not supported');const agents=await selectAgents(u),[days,live]=await Promise.all([rowsFor(agents,[day]),presenceRows(agents)]),rows=days.map((r,i)=>({...r,...live[i]}));return json(res,200,{day,as_of:now(),agents:rows}),true}
@@ -33,7 +72,7 @@ export function productivity({q,one,run,tx,now,check,str,num,high,event,input,js
   if(p==='/api/productivity/calendar'&&m==='GET'){const a=await allowed(u,num(url.searchParams.get('agent_id'))||u.id),month=url.searchParams.get('month')||istDay().slice(0,7);dayBounds(month+'-01');check(month<=istDay().slice(0,7),'Future month not supported');const start=new Date(month+'-01T00:00:00Z'),days=[];for(let i=0;i<31&&start.toISOString().slice(0,7)===month;i++,start.setUTCDate(start.getUTCDate()+1)){const day=start.toISOString().slice(0,10);if(day>istDay())break;days.push(day)}return json(res,200,{agent:{id:a.id,name:a.name},month,days:await rowsFor([a],days)}),true}
   if(p==='/api/productivity/submit'&&m==='POST'){check(u.role==='ASSOCIATE','Associate required',403);const b=await input(req),day=istDay(),notes=str(b.notes,3000);check(notes,'Enter your end-of-day summary');const a=await allowed(u,u.id);await tx(async()=>{const d=await agg(u.id,day);check(!d.open_call,'Complete your open call before submitting',409);await snapshot(u,day);await run('UPDATE daily_workdays SET target=?,submitted_at=?,notes=?,submitted_attempts=?,submitted_connected=? WHERE agent_id=? AND day=?',a.target,now(),notes,d.attempts,d.connected,u.id,day);await event(u,'DAILY_SUBMITTED',null,null,{day,attempts:d.attempts,connected:d.connected});const reviewers=await q("SELECT id FROM users WHERE active=1 AND (role='ADMIN' OR (role IN ('MANAGER','TL') AND team_id=?))",u.team_id??-1);for(const r of reviewers)await mail.queue(r.id,'DAILY_SUBMISSION',day+':'+u.id,'Daily report submitted',`${u.name} submitted the ${day} IST report: ${d.connected}/${a.target} connected customers. Review in Productivity.`)});return json(res,200,{ok:true}),true}
   if(p==='/api/productivity/incentives'&&m==='GET'){const a=await allowed(u,num(url.searchParams.get('agent_id'))||u.id);return json(res,200,await q('SELECT day,amount_paise,reason,approved_at FROM incentive_awards WHERE agent_id=? ORDER BY day DESC LIMIT 100',a.id)),true}
-  if(p==='/api/productivity/incentives'&&m==='POST'){check(high(u),'Manager required',403);const b=await input(req),a=await allowed(u,num(b.agent_id)),day=str(b.day,10);dayBounds(day);check(day<=istDay()&&Number.isSafeInteger(b.amount_paise)&&b.amount_paise>0&&b.amount_paise<=100000000,'Invalid incentive amount or date');const reason=str(b.reason,500);check(reason,'Enter incentive reason');await tx(async()=>{const w=await run('INSERT INTO incentive_awards(agent_id,day,amount_paise,reason,approved_by,approved_at) VALUES(?,?,?,?,?,?) ON CONFLICT(agent_id,day) DO NOTHING',a.id,day,b.amount_paise,reason,u.id,now());check(w.changes,'An award already exists for this day',409);await event(u,'INCENTIVE_APPROVED',null,null,{agent_id:a.id,day});await mail.queue(a.id,'INCENTIVE',day,'Incentive approved',`An incentive of INR ${(b.amount_paise/100).toFixed(2)} was approved for ${day}. This is an approval record, not a payment.`)});return json(res,201,{ok:true}),true}
+  if(p==='/api/productivity/incentives'&&m==='POST'){check(high(u),'Manager required',403);const b=await input(req),a=await scoreAllowed(u,num(b.agent_id)),day=str(b.day,10);dayBounds(day);check(day<=istDay()&&Number.isSafeInteger(b.amount_paise)&&b.amount_paise>0&&b.amount_paise<=100000000,'Invalid incentive amount or date');const reason=str(b.reason,500);check(reason,'Enter incentive reason');await tx(async()=>{const w=await run('INSERT INTO incentive_awards(agent_id,day,amount_paise,reason,approved_by,approved_at) VALUES(?,?,?,?,?,?) ON CONFLICT(agent_id,day) DO NOTHING',a.id,day,b.amount_paise,reason,u.id,now());check(w.changes,'An award already exists for this day',409);await event(u,'INCENTIVE_APPROVED',null,null,{agent_id:a.id,day});await mail.queue(a.id,'INCENTIVE',day,'Incentive approved',`An incentive of INR ${(b.amount_paise/100).toFixed(2)} was approved for ${day}. This is an approval record, not a payment.`)});return json(res,201,{ok:true}),true}
   return false;
  }
  return {handle,recordSession,endSession,snapshot,dailyEmails,incompleteAlerts};
