@@ -24,7 +24,7 @@ export function targetEscalation({q,one,run,tx,now,check,num,str,high,event,mail
     if(databaseMode==='postgres')await q('SELECT pg_advisory_xact_lock(?,?)',a.agent_id,Number(a.day.replaceAll('-','')));
     if(await reviewed(a.agent_id,a.day)||await escalated(a.agent_id,a.day))return;
     const d=await metrics(a.agent_id,a.day);if(d.excused||d.connected>=d.target)return;
-    const managers=await q("SELECT id,name FROM users WHERE active=1 AND role IN ('MANAGER','TL') AND team_id=?",a.team_id??-1);
+    const managers=await q("SELECT u.id,u.name FROM reporting_assignments r JOIN users u ON (u.id=r.manager_id OR u.id=r.tl_id) WHERE r.employee_id=? AND u.active=1 AND u.team_id=?",a.agent_id,a.team_id??-1);
     const admins=await q("SELECT id FROM users WHERE active=1 AND role='ADMIN'");
     const message=`${a.name} · ${a.day} IST: ${d.connected}/${d.target} distinct connected customers. No management review is recorded after 24 hours. Assigned supervisors: ${managers.map(m=>m.name).join(', ')||'none'}. Please review workload, leave and reporting before taking action.`;
     await event({id:null},'TARGET_ESCALATED',null,null,{agent_id:a.agent_id,day:a.day,team_id:a.team_id,system:true});
