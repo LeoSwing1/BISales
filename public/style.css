@@ -757,3 +757,9 @@ textarea:not(:placeholder-shown):invalid{
  .learning-bar button{padding:7px 9px;font-size:.85rem}
  .learning-dialog{padding:15px}
 }
+
+.decision-choices{display:grid;gap:8px}
+.decision-choices button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.decision-steps{padding-left:24px;line-height:1.55}
+.decision-steps li{padding:4px 0}
+.decision-dialog h3:focus{outline:none}
