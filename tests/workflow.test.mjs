@@ -174,3 +174,33 @@ test('isolated test workspace handles 30 mixed customer classifications',async()
  const final=(await get(agent,'/leads?tag=ISOLATED_FIXTURE&limit=100')).data.rows;
  for(const category of categories)assert.equal(final.filter(l=>l.status===category).length,6);
 });
+
+test('customer tagging: employee, manager and admin persist changes with scoped history',async()=>{
+ const teams=(await get(admin,'/teams')).data;
+ const north=teams.find(t=>t.name==='Team North').id;
+ const south=teams.find(t=>t.name==='Team South').id;
+ const manager=await login('manager');
+ const tl=await login('tl_north');
+ const own=await send(agent,'/leads',{business:'Tag workflow test',phone:'9876543251',eligible:true});
+ assert.equal(own.status,201);
+ const id=own.data.id, path='/leads/'+id+'/classification';
+ const foreign=await send(admin,'/leads',{business:'Tag foreign test',phone:'9876543252',team_id:south});
+ assert.equal(foreign.status,201);
+ assert.equal((await send(agent,path,{classification:'WARM',tags:'Website, Retail'})).status,200);
+ let record=(await get(agent,'/leads/'+id)).data;
+ assert.equal(record.status,'WARM');assert.deepEqual(JSON.parse(record.tags),['Website','Retail']);
+ assert.equal((await send(manager,path,{classification:'HOT',tags:'CRM'})).status,200);
+ assert.equal((await send(tl,path,{tags:'CRM, Demo'})).status,200);
+ assert.equal((await send(admin,path,{classification:'FROZEN',tags:'CRM, Demo'})).status,200);
+ record=(await get(manager,'/leads/'+id)).data;
+ assert.equal(record.status,'FROZEN');
+ assert.ok(record.events.some(e=>e.action==='LEAD_UPDATED'&&e.actor==='BI Administrator'));
+ assert.equal((await send(auditor,path,{tags:'Forbidden'})).status,403);
+ assert.equal((await send(manager,'/leads/'+foreign.data.id+'/classification',{tags:'Forbidden'})).status,404);
+ assert.equal((await send(agent,'/leads/'+foreign.data.id+'/classification',{tags:'Forbidden'})).status,404);
+ assert.equal((await send(admin,path,{classification:'SALE'})).status,400);
+ assert.equal((await send(admin,path,{classification:'UNKNOWN'})).status,400);
+ assert.equal((await send(admin,'/leads/'+id,{dnc:true},'PATCH')).status,200);
+ assert.equal((await send(agent,path,{tags:'Blocked'})).status,409);
+ assert.equal((await send(manager,path,{classification:'HOT'})).status,409);
+});
