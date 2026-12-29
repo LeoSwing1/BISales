@@ -257,3 +257,26 @@ test('contact sheet preview, scoped assignment, duplicate protection and batch f
  assert.equal((await get(other,'/leads?tag='+encodeURIComponent(result.data.batch_tag))).data.total,0);
  assert.ok(filtered.data.rows.every(x=>x.team_id===north));
 });
+
+test('quality score corrections require independent manager approval and stay scoped',async()=>{
+ const agentRow=(await get(admin,'/users')).data.find(u=>u.username==='agent');
+ const day=new Date(Date.now()+19800000).toISOString().slice(0,10);
+ const path='/productivity/score?agent_id='+agentRow.id+'&day='+day;
+ const initial=await get(agent,path);assert.equal(initial.status,200);assert.ok(initial.data.connected>=0);
+ assert.equal((await get(other,path)).status,404);
+ assert.equal((await send(agent,'/productivity/score-review',{agent_id:agentRow.id,day,quality:80,reason:'Evidence'})).status,403);
+ assert.equal((await send(auditor,'/productivity/score-review',{agent_id:agentRow.id,day,quality:80,reason:'Reviewed evidence'})).status,201);
+ assert.equal((await send(auditor,'/productivity/score-review',{agent_id:agentRow.id,day,quality:80,reason:'Duplicate'})).status,409);
+ const pending=(await get(admin,path)).data.reviews.find(r=>r.status==='PENDING');
+ assert.ok(pending);assert.equal((await get(agent,path)).data.reviews.some(r=>r.status==='PENDING'),false);
+ assert.equal((await send(auditor,'/productivity/score-review/'+pending.id,{decision:'APPROVE',note:'Self approval'})).status,403);
+ assert.equal((await send(admin,'/productivity/score-review/'+pending.id,{decision:'APPROVE',note:'Evidence checked'})).status,200);
+ assert.equal((await get(agent,path)).data.quality,80);
+});
+test('profile nickname cannot change identity or expose infrastructure to employees',async()=>{
+ const before=(await get(agent,'/me')).data;
+ assert.equal(before.database,undefined);assert.equal(before.brevo,undefined);
+ assert.equal((await send(agent,'/profile-preferences',{preferred_name:'Sales nickname'})).status,200);
+ assert.equal((await get(agent,'/profile-preferences')).data.preferred_name,'Sales nickname');
+ assert.equal((await get(agent,'/me')).data.name,before.name);
+});

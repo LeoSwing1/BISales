@@ -25,7 +25,7 @@ const REQUIRED_ADMIN_TREE=[
  ['Workspace',[['workspace','Home'],['command','Command centre'],['workday','Daily activity']]],
  ['Customers',[['entry','Add customer'],['datasheet','Customer records'],['leads','Lead directory'],['procurement','Prospect research'],['pipeline','Sales pipeline'],['reminders','Follow-ups'],['calls','Conversation history'],['campaigns','Campaigns'],['clientreviews','Client reviews']]],
  ['Team',[['teamspace','My team'],['team','Team & users'],['allocation','Lead allocation'],['workrules','Workday management']]],
- ['Quality',[['audits','Audit queue'],['auditassign','Review assignments'],['coaching','Coaching'],['floor','Live floor']]],
+ ['Quality',[['audits','Audit queue'],['auditassign','Review assignments'],['coaching','Coaching'],['scores','Quality scores'],['floor','Live floor']]],
  ['Revenue',[['revenue','Revenue & handover'],['commissions','Commissions']]],
  ['Reports',[['activity','Activity history'],['productivity','Team productivity'],['reports','Performance reports']]],
  ['Account',[['profile','My profile'],['notifications','Notifications'],['loginactivity','Sign-in activity'],['settings','Settings']]],

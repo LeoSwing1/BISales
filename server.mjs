@@ -1,3 +1,4 @@
+import {teamMessages} from './team-messages.mjs';
 import {reportingLines} from './reporting-lines.mjs';
 import {activityAudit} from './activity.mjs';
 import {jobHistory} from './job-history.mjs';
@@ -108,6 +109,7 @@ async function startWorkers(){if(process.env.BI_WORKER_ENABLED==='false')return;
 
 const push=pushService({q,one,run,tx,now,check,input,json,hash});
 const prod=productivity({q,one,run,tx,now,check,str,num,high,event,input,json,hash,mail,databaseMode});
+const messaging=teamMessages({q,one,run,tx,check,num,str,now,event,input,json});
 const reporting=reportingLines({q,one,run,tx,check,num,now,event,input,json});
 const targetReviews=targetEscalation({q,one,run,tx,now,check,str,num,high,event,mail,databaseMode});
 const expand=expansion({q,one,run,tx,now,check,str,num,high,scope,getCall,event,input,json});
@@ -141,6 +143,7 @@ const u=(await auth(req));check(u,'Sign in required',401);
 if(p==='/api/activity/visit'&&m==='POST'){return json(res,200,await activity.visit(u,await input(req)))}
 if(await activity.route(req,res,u,p,m,url,{json}))return;
 if(await reporting.route(req,res,u,p,m))return;
+if(await messaging(req,res,u,p,m,url))return;
 if((match=p.match(/^\/api\/actor\/(\d+)$/))&&m==='GET'){
  check(high(u)||u.role==='TL','Management access required',403);
  const actor=await one('SELECT id,name,role,team_id FROM users WHERE id=?',Number(match[1]));
@@ -184,7 +187,13 @@ if(p==='/api/onboarding/dismiss'&&m==='POST'){
  if(!await one("SELECT id FROM events WHERE actor_id=? AND action='ONBOARDING_DISMISSED' LIMIT 1",u.id))await event(u,'ONBOARDING_DISMISSED',null,null);
  return json(res,200,{ok:true});
 }
-if(p==='/api/me'&&m==='GET')return json(res,200,{...safeUser(u),exotel:!!exotelEnabled(),transcription:!!transcriptionEnabled(),database:databaseMode,brevo:brevoConfigured()});
+if(p==='/api/profile-preferences'&&m==='GET'){const r=await one('SELECT preferred_name FROM profile_preferences WHERE user_id=?',u.id);return json(res,200,{preferred_name:r?.preferred_name||''})}
+if(p==='/api/profile-preferences'&&m==='POST'){
+ const b=await input(req),name=str(b.preferred_name,60);check(typeof b.preferred_name==='string'&&b.preferred_name.length<=60&&!/[\x00-\x1f]/.test(name),'Enter a valid preferred name');
+ await tx(async()=>{await run('INSERT INTO profile_preferences(user_id,preferred_name,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET preferred_name=excluded.preferred_name,updated_at=excluded.updated_at',u.id,name,now());await event(u,'PROFILE_PREFERENCE_UPDATED',null,null)});
+ return json(res,200,{preferred_name:name});
+}
+if(p==='/api/me'&&m==='GET')return json(res,200,{...safeUser(u),exotel:!!exotelEnabled(),transcription:!!transcriptionEnabled(),...(u.role==='ADMIN'?{database:databaseMode,brevo:brevoConfigured()}:{}),can_send_email:brevoConfigured()});
 if(p==='/api/password'&&m==='POST'){const b=await input(req);check(pwOK(String(b.old||''),u.pass),'Incorrect current password');check(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,'Use 12–128 characters');await tx(async()=>{await run('UPDATE users SET pass=? WHERE id=?',pwHash(b.password),u.id);await run('DELETE FROM sessions WHERE user_id=?',u.id);await run('DELETE FROM push_subscriptions WHERE user_id=?',u.id);await run('DELETE FROM password_tokens WHERE user_id=?',u.id);await run("UPDATE email_outbox SET status='CANCELLED',updated_at=? WHERE user_id=? AND kind IN ('RESET','WELCOME') AND status='QUEUED'",now(),u.id);await event(u,'PASSWORD_CHANGED',null,null);await mail.queue(u.id,'SECURITY',randomBytes(16).toString('hex'),'Password changed','Your BI Sales password was changed. Contact your administrator if unexpected.')});res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
 // Daily targets are measured on distinct connected customers with completed dispositions, IST.
 if(p==='/api/workday'&&m==='GET'){

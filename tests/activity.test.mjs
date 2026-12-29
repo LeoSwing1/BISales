@@ -48,7 +48,8 @@ test('activity records actors, scopes teams, protects details and pages history'
   assert.ok(!scoped.data.rows.some(r=>r.lead_id===sLead));
   assert.equal((await get('/activity?team='+b,manager)).status,403);
   assert.ok((await get('/activity?category=customers',auditor)).data.rows.length===0);
-  assert.ok(!(await get('/activity?category=customers',north)).data.rows.some(r=>r.lead_id===sLead));
+  assert.equal((await get('/activity?category=customers',north)).status,403);
+  assert.equal((await get('/activity/sessions',north)).status,403);
   assert.equal((await get('/activity?day=2026-02-31',admin)).status,400);
   assert.equal((await get('/activity?category=bogus',admin)).status,400);
   assert.ok((await get('/activity?search=north.agent',admin)).data.rows.every(r=>r.username==='north.agent'));
