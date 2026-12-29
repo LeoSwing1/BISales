@@ -732,3 +732,28 @@ textarea:not(:placeholder-shown):invalid{
   border-color:var(--alert);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--alert) 18%,transparent);
 }
+
+/* Help controls stay visible on every workspace screen and on sign in. */
+.learning-bar{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:8px clamp(12px,2.5vw,32px);border-bottom:1px solid var(--rule,#d9dce5);background:var(--surface,#fff);color:var(--ink,#20283a)}
+.learning-bar time{font-size:.86rem;font-variant-numeric:tabular-nums;color:var(--ink-soft,#536073)}
+.learning-actions,.learning-dialog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.learning-bar button,.learning-tip button,.learning-dialog button{min-height:44px;padding:8px 13px}
+.learning-bar button[aria-pressed="true"]{background:#e9dfff;color:#42158a;border-color:#8250cc}
+.login-panel .learning-bar{padding:6px 0 12px;margin-bottom:14px;background:transparent}
+.learning-tip{border:1px solid #b9a5e8;border-radius:12px;padding:14px 16px;margin:0 0 16px;background:#f4efff;color:#30204e}
+.learning-tip p{margin:5px 0 9px;line-height:1.5}
+.learning-tip[hidden]{display:none!important}
+.learning-dialog{width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #c8bddf;border-radius:16px;padding:20px;background:#fff;color:#20283a}
+.learning-dialog::backdrop{background:rgba(16,24,42,.55)}
+.learning-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.learning-dialog-head h2{margin:0}
+.learning-dialog progress{width:100%;height:9px;accent-color:#6635bb}
+.learning-dialog-actions{justify-content:flex-end;margin-top:18px}
+.learning-dialog button:disabled{opacity:.5}
+@media(max-width:600px){
+ .learning-bar{padding:6px 12px;gap:4px 8px}
+ .learning-bar time{font-size:.78rem}
+ .learning-actions{gap:5px}
+ .learning-bar button{padding:7px 9px;font-size:.85rem}
+ .learning-dialog{padding:15px}
+}

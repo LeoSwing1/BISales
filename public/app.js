@@ -103,7 +103,7 @@ function mobileNav(nav,role){
 function mobileWorkspaceMenu(nav){
  return `<dialog class="workspace-menu" id="workspace-menu" aria-labelledby="workspace-menu-title"><div class="workspace-menu-head"><div><h2 id="workspace-menu-title">Workspace menu</h2><small>${E(human(me.role))}</small></div><button type="button" data-action="closenav" aria-label="Close workspace menu">×</button></div><nav class="nav workspace-menu-links" aria-label="All workspace sections">${workspaceNav(nav,true)}</nav></dialog>`;
 }
-function layout(content,liveRoot=null){if(liveRoot){if(!liveRoot.isConnected)return;const fragment=document.createElement("template");fragment.innerHTML=content;const fresh=fragment.content.querySelector("[data-live-list]");if(fresh)liveRoot.replaceChildren(...fresh.childNodes);return;}if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}applyDirection();const nav=workspaceItems();app.innerHTML=`<div class="layout"><a class="skip-link" href="#main-content">Skip to main content</a><aside class="desktop-sidebar"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><nav class="nav" aria-label="Workspace pages">${workspaceNav(nav)}</nav><div class="asidefoot">Bharat Infotechs</div></aside><div class="main"><header class="top"><div class="top-label"><small>${E(navigationGroupFor(currentNavKey(),nav)?.label||'BI Sales')} / BI Sales</small><b>${E(nav.find(x=>x[0]===currentNavKey())?.[1]||'Workspace')}</b></div><div class="row desktop-top-actions"><button type="button" class="cmd-open" data-action="palette" aria-label="Quick search"><span aria-hidden="true">\u2315</span> Search <kbd>Ctrl K</kbd></button><button type="button" data-action="nav:profile">${E(me.name)} · Profile</button><button type="button" data-action="nav:notifications">Notifications <span data-unread-count class="unread-count" ${unreadCount?'':'hidden'}>${unreadCount>99?'99+':E(unreadCount)}</span></button></div><div class="mobile-top-actions"><button type="button" data-action="nav:notifications" aria-label="Notifications">🔔 ${unreadBadge()}</button><button type="button" data-action="nav:profile" aria-label="My profile">◎</button></div></header><main id="main-content" tabindex="-1">${openCall&&me.role!=='ASSOCIATE'?`<div class="callnotice"><span><b>Open call ${cid(openCall.id)}</b> · Disposition required before the next call.</span>${button('Resume','call:'+openCall.id)}</div>`:''}${content}</main></div>${mobileNav(nav,me.role)}${mobileWorkspaceMenu(nav)}</div>`}
+function layout(content,liveRoot=null){if(liveRoot){if(!liveRoot.isConnected)return;const fragment=document.createElement("template");fragment.innerHTML=content;const fresh=fragment.content.querySelector("[data-live-list]");if(fresh)liveRoot.replaceChildren(...fresh.childNodes);return;}if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}applyDirection();const nav=workspaceItems();app.innerHTML=`<div class="layout"><a class="skip-link" href="#main-content">Skip to main content</a><aside class="desktop-sidebar"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><nav class="nav" aria-label="Workspace pages">${workspaceNav(nav)}</nav><div class="asidefoot">Bharat Infotechs</div></aside><div class="main"><header class="top"><div class="top-label"><small>${E(navigationGroupFor(currentNavKey(),nav)?.label||'BI Sales')} / BI Sales</small><b>${E(nav.find(x=>x[0]===currentNavKey())?.[1]||'Workspace')}</b></div><div class="row desktop-top-actions"><button type="button" class="cmd-open" data-action="palette" aria-label="Quick search"><span aria-hidden="true">\u2315</span> Search <kbd>Ctrl K</kbd></button><button type="button" data-action="nav:profile">${E(me.name)} · Profile</button><button type="button" data-action="nav:notifications">Notifications <span data-unread-count class="unread-count" ${unreadCount?'':'hidden'}>${unreadCount>99?'99+':E(unreadCount)}</span></button></div><div class="mobile-top-actions"><button type="button" data-action="nav:notifications" aria-label="Notifications">🔔 ${unreadBadge()}</button><button type="button" data-action="nav:profile" aria-label="My profile">◎</button></div></header>${learningBar()}<main id="main-content" tabindex="-1">${learningTip(currentNavKey())}${openCall&&me.role!=='ASSOCIATE'?`<div class="callnotice"><span><b>Open call ${cid(openCall.id)}</b> · Disposition required before the next call.</span>${button('Resume','call:'+openCall.id)}</div>`:''}${content}</main></div>${mobileNav(nav,me.role)}${mobileWorkspaceMenu(nav)}</div>`}
 // Which interface direction a page uses. The three screens have different jobs:
 // an associate entering customers on a phone, a manager reading records all day,
 // and a command centre left open on a monitor across the room. The scope is a
@@ -183,7 +183,7 @@ document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette()}
 });
 
-let loginIntroPlayed=false;function login(error='',username=''){setScope('ledger');if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}const intro=!loginIntroPlayed;loginIntroPlayed=true;app.innerHTML=`<div class="login login-stage ${intro?'intro':''}"><div class="login-grid"><div class="card login-panel"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><div class="eyebrow">SALES OPERATIONS PLATFORM</div><h1>Welcome back</h1><p class="muted">Sign in to your sales workspace.</p><p class="security-note">For account security, each sign-in is logged with device and approximate network location. A security email is sent to your registered address.</p>${error?`<div class="notice error" role="alert">${E(error)} ${button('Retry connection','retryboot')}</div>`:''}<form data-form="login">${field('username','Username',username,'text',true).replace('<input ','<input autocomplete="username" ')}<div class="password-field">${field('password','Password','','password',true).replace('new-password','current-password').replace('<input ','<input id="login-password" ')}<button type="button" aria-controls="login-password" data-action="showpassword" aria-label="Show password" aria-pressed="false">Show</button></div><button class="primary">Sign in</button></form><div class="actions">${button('Forgot password?','forgot')}<button type="button" data-install>Install BI Sales</button></div></div><div class="login-brand"><div class="brand-emblem"><img class="brand-image brand-seal" src="/brand-seal.webp" alt="Bharat Infotechs seal"></div><div class="brand-word">BHARAT INFOTECHS</div><div class="brand-sub">BI SALES · SALES OPERATIONS</div><p>Connect. Document. Convert.</p></div></div></div>`}
+let loginIntroPlayed=false;function login(error='',username=''){setScope('ledger');if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}const intro=!loginIntroPlayed;loginIntroPlayed=true;app.innerHTML=`<div class="login login-stage ${intro?'intro':''}"><div class="login-grid"><div class="card login-panel"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div>${learningBar()}<div class="eyebrow">SALES OPERATIONS PLATFORM</div><h1>Welcome back</h1>${learningTip("login")}<p class="muted">Sign in to your sales workspace.</p><p class="security-note">For account security, each sign-in is logged with device and approximate network location. A security email is sent to your registered address.</p>${error?`<div class="notice error" role="alert">${E(error)} ${button('Retry connection','retryboot')}</div>`:''}<form data-form="login">${field('username','Username',username,'text',true).replace('<input ','<input autocomplete="username" ')}<div class="password-field">${field('password','Password','','password',true).replace('new-password','current-password').replace('<input ','<input id="login-password" ')}<button type="button" aria-controls="login-password" data-action="showpassword" aria-label="Show password" aria-pressed="false">Show</button></div><button class="primary">Sign in</button></form><div class="actions">${button('Forgot password?','forgot')}<button type="button" data-install>Install BI Sales</button></div></div><div class="login-brand"><div class="brand-emblem"><img class="brand-image brand-seal" src="/brand-seal.webp" alt="Bharat Infotechs seal"></div><div class="brand-word">BHARAT INFOTECHS</div><div class="brand-sub">BI SALES · SALES OPERATIONS</div><p>Connect. Document. Convert.</p></div></div></div>`}
 function recovery(token=''){app.innerHTML=`<div class="login"><div class="card"><div class="brand"><img class="brand-symbol brand-image" src="/brand-mark.webp" alt="" aria-hidden="true"><div>BI Sales<small>BHARAT INFOTECHS</small></div></div><h1>${token?'Set your password':'Recover your account'}</h1><p class="muted">${token?'Choose a strong password of at least 12 characters.':'Enter the email registered by your administrator.'}</p><form data-form="${token?'recoveryreset':'recoveryrequest'}">${token?`<input type="hidden" name="token" value="${E(token)}">${field('password','New password','','password',true)}${field('confirm','Confirm password','','password',true)}`:field('email','Account email','','email',true)}<button class="primary">${token?'Save password':'Send recovery link'}</button></form><div class="actions">${button('Back to sign in','backlogin')}</div></div></div>`}
 async function emailPage(){const rows=await api('/email/outbox');layout(title('Email operations','Persistent email queue · acceptance is not delivery',button('Send test to my email','emailtest')+button('Process next batch','emailrun','primary'))+`<section class="card"><p class="muted">Welcome, recovery, assignment, quality, commission and reminder notifications are stored in the database. Failed or uncertain sends require provider review.</p>${table(['Type','Recipient','Subject','Status','Updated','Provider / error'],rows.map(r=>[E(human(r.kind)),E(r.recipient),E(r.subject),pill(r.status),E(fmt(r.updated_at)),E(r.provider_id||r.error||'—')+(r.provider_id?button('Check delivery','emailrefresh:'+r.id):'')]))}</section>`)}
 async function refreshContext(){
@@ -603,6 +603,108 @@ async function refreshProductivity(){if(!me||document.hidden||productivityBusy)r
 // Safe list refreshes only; forms/dialogs and in-progress call drafts are never replaced.
 async function refreshLiveLists(){if(!me||document.hidden||listBusy||pending||document.querySelector('dialog[open]')||app.querySelector('form:focus-within'))return;const p=page;const render={leads,pipeline,notifications,calls,audits:calls,floor,reminders}[p],root=app.querySelector('[data-live-list]');if(!render||!root||openCall&&me.role==='ASSOCIATE')return;listBusy=true;try{await render(root)}catch(e){if(e.status===401)expiredWorkspace()}finally{listBusy=false}}
 setInterval(refreshPresence,45000);setInterval(refreshProductivity,12000);setInterval(refreshLiveLists,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPresence();refreshProductivity();pollAlerts();refreshLiveLists()}});
+// Tutorial preferences contain no account or CRM data. Tours only explain or
+// navigate to permitted screens; they never submit forms or change records.
+let tutorialEnabled=false;
+try{tutorialEnabled=window.localStorage.getItem('bi-tutorial-enabled')==='true'}catch{}
+const clockFormat=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+function clockText(date=new Date()){return clockFormat.format(date)+' IST'}
+function learningBar(){
+ return `<div class="learning-bar" aria-label="Help and time"><time data-bi-clock datetime="${new Date().toISOString()}">${E(clockText())}</time><div class="learning-actions"><button type="button" data-learning="tutorial" aria-pressed="${tutorialEnabled}">Tutorial <span aria-hidden="true">${tutorialEnabled?'On':'Off'}</span></button><button type="button" data-learning="onboarding" aria-haspopup="dialog">Onboarding</button></div></div>`;
+}
+const guideTips={
+ login:['Sign in','Enter your assigned username and password. Use Forgot password if you need a recovery link.'],
+ workspace:['Workspace home','Start with Add customer or open your saved records. Your role controls which sections appear.'],
+ entry:['Add customer','Enter the number, name and notes. Add tags or an authorized recording when relevant, then save.'],
+ datasheet:['Customer records','Review saved entries here. Open a record to see its details and permitted actions.'],
+ leads:['Lead directory','Find a customer by searching or filtering. Open the record for details and available actions.'],
+ workday:['Daily activity','Review your target and documented activity. Submit the day only after completing open work.'],
+ productivity:['Productivity','Review targets and recorded activity for the selected period.'],
+ command:['Command centre','Review team totals and open the relevant section to investigate pending work.'],
+ team:['Team and users','Manage accounts and teams according to your permissions.'],
+ teamspace:['My team','Review your team and the work visible to your role.'],
+ profile:['My profile','Review your account details and use Settings to change your password.'],
+ notifications:['Notifications','Open alerts here and mark them read after reviewing.'],
+ reminders:['Follow-ups','Review scheduled follow-ups and open the related customer record.'],
+ audits:['Audit queue','Open a conversation and review its evidence before submitting a score.'],
+ auditassign:['Review assignments','Assign eligible conversations to an authorized reviewer.'],
+ coaching:['Coaching','Review feedback and acknowledge coaching when requested.'],
+ revenue:['Revenue and handover','Review approved sales, receipts and handover records within your permissions.'],
+ integrations:['Integration readiness','Check configuration and verification status. Provider delivery needs a controlled test.'],
+ settings:['Settings','Manage your password and notification preferences.']
+};
+function learningTip(key){
+ const [heading,detail]=guideTips[key]||['Using this section','Use the available actions to review or update records within your role. Open Onboarding for a guided walkthrough.'];
+ return `<section class="learning-tip" data-learning-tip ${tutorialEnabled?'':'hidden'}><b>${E(heading)}</b><p>${E(detail)}</p><button type="button" data-learning="onboarding" aria-haspopup="dialog">Open guided onboarding</button></section>`;
+}
+function onboardingSteps(role){
+ if(!role)return [
+  ['Sign in','Use the username and password provided by your administrator.',''],
+  ['Find your workspace','Your home screen and menu show the sections permitted for your role.',''],
+  ['Get help','After signing in, open Onboarding for your role or turn on Tutorial for page tips.','']
+ ];
+ if(role==='ASSOCIATE')return [
+  ['Review your profile','Check your account details and notification settings.','profile'],
+  ['Add a customer','Enter number, name and notes. Add tags or a consented recording if relevant. Save only when ready.','entry'],
+  ['Review saved records','Open your customer records to confirm the entry was saved.','datasheet'],
+  ['Track your day','Review your target and submit your daily activity when ready.','workday']
+ ];
+ if(role==='AUDITOR')return [
+  ['Review your profile','Confirm your account and notification preferences.','profile'],
+  ['Open the audit queue','Review assigned conversations and available evidence.','audits'],
+  ['Review coaching','Check feedback and follow the review process.','coaching']
+ ];
+ return [
+  ['Review your profile','Confirm your account and notification preferences.','profile'],
+  ['Review team activity','Open the command centre to check team progress and pending work.','command'],
+  ['Review customer records','Open records to check details and management review status.','datasheet'],
+  ['Review quality','Review the audit queue and coaching where available.','audits']
+ ];
+}
+function updateLearningUI(){
+ for(const el of document.querySelectorAll('[data-learning="tutorial"]')){
+  el.setAttribute('aria-pressed',String(tutorialEnabled));
+  const state=el.querySelector('span');if(state)state.textContent=tutorialEnabled?'On':'Off';
+ }
+ for(const el of document.querySelectorAll('[data-learning-tip]'))el.hidden=!tutorialEnabled;
+}
+function openOnboarding(opener){
+ if(document.querySelector('#bi-onboarding-dialog'))return;
+ const role=me?.role||'', allowed=new Set(me?workspaceItems().map(([key])=>key):[]);
+ const steps=onboardingSteps(role), dialog=document.createElement('dialog');
+ dialog.id='bi-onboarding-dialog';dialog.className='learning-dialog';
+ dialog.setAttribute('aria-labelledby','bi-onboarding-title');
+ let index=0;
+ function draw(){
+  const [heading,detail,target]=steps[index];
+  dialog.innerHTML=`<div class="learning-dialog-head"><h2 id="bi-onboarding-title">Guided onboarding</h2><button type="button" data-step="close" aria-label="Close onboarding">×</button></div>
+   <p class="muted">Step ${index+1} of ${steps.length}</p><progress value="${index+1}" max="${steps.length}" aria-label="Onboarding progress"></progress>
+   <h3>${E(heading)}</h3><p>${E(detail)}</p><div class="learning-dialog-actions">
+   ${target&&allowed.has(target)?'<button type="button" data-step="open">Open this section</button>':''}
+   <button type="button" data-step="back" ${index===0?'disabled':''}>Back</button>
+   <button type="button" class="primary" data-step="next">${index===steps.length-1?'Finish':'Next'}</button></div>`;
+ }
+ dialog.addEventListener('click',async e=>{
+  const action=e.target.closest('[data-step]')?.dataset.step;if(!action)return;
+  if(action==='close'||(action==='next'&&index===steps.length-1)){dialog.close();return}
+  if(action==='open'){const target=steps[index][2];if(entryDirty&&!await confirmEntryLeave())return;dialog.close();if(me&&allowed.has(target))await go(target);return}
+  if(action==='back'&&index>0)index--;else if(action==='next'&&index<steps.length-1)index++;
+  draw();dialog.querySelector('[data-step="next"]')?.focus();
+ });
+ dialog.addEventListener('close',()=>{dialog.remove();if(opener?.isConnected)opener.focus()},{once:true});
+ draw();document.body.append(dialog);dialog.showModal();
+}
+app.addEventListener('click',e=>{
+ const el=e.target.closest('[data-learning]');if(!el)return;
+ if(el.dataset.learning==='tutorial'){
+  tutorialEnabled=!tutorialEnabled;
+  try{window.localStorage.setItem('bi-tutorial-enabled',String(tutorialEnabled))}catch{}
+  updateLearningUI();
+ }else if(el.dataset.learning==='onboarding')openOnboarding(el);
+});
+setInterval(()=>{
+ for(const el of document.querySelectorAll('[data-bi-clock]')){const date=new Date();el.textContent=clockText(date);el.dateTime=date.toISOString()}
+},15000);
 (async()=>{showLoading('Opening your workspace','Connecting securely to BI Sales…');try{await Promise.all([boot(),new Promise(resolve=>setTimeout(resolve,1500))]);}finally{hideLoading()}})();
 
 
