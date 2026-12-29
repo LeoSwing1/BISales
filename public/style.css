@@ -727,8 +727,9 @@ progress{accent-color:var(--accent)}
 
 /* A field that fails its own pattern says so while it is being filled in,
    rather than waiting for the server to reject it on save. */
-input:not(:placeholder-shown):invalid,
-textarea:not(:placeholder-shown):invalid{
+input:user-invalid,
+textarea:user-invalid,
+select:user-invalid{
   border-color:var(--alert);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--alert) 18%,transparent);
 }
@@ -837,4 +838,19 @@ form[data-import-confirm] .tablewrap th{position:sticky;top:0;z-index:1}
  form[data-import-confirm] .fields{grid-template-columns:minmax(0,1fr)}
  .tag-options .row{display:flex;flex-wrap:wrap;gap:7px}
  .tag-options button{min-height:44px;max-width:100%;white-space:normal}
+}
+
+/* Primary workspace navigation */
+.sidebar-primary{display:grid;gap:4px;margin:4px 0 12px}
+.sidebar-primary .nav-link{width:100%;display:flex;justify-content:flex-start;gap:10px;min-height:44px;text-align:left;border:0;background:transparent;color:var(--nav-ink);padding:10px 12px}
+.sidebar-primary .nav-link.active{background:var(--nav-active);color:var(--ink);box-shadow:inset 3px 0 var(--accent)}
+.desktop-sidebar{gap:12px}
+.desktop-sidebar .nav-section>summary{min-height:44px}
+.desktop-sidebar .nav-children{margin-left:10px}
+@media(max-width:800px){
+ .mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mobile-nav button{font-size:12px;min-height:52px}
+ .workspace-menu[open]{width:100%;max-width:100%;max-height:85dvh;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+ .workspace-menu .nav-link{min-height:48px;white-space:normal}
+ .workspace-menu .nav-children{margin-left:8px;padding-left:8px}
 }
