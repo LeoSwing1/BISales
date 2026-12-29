@@ -23,7 +23,7 @@ const treeOf=run=>Array.from(run('navigationTree(workspaceItems())'),g=>[g.label
 // of the contract: sections and the items inside them are specified, not incidental.
 const REQUIRED_ADMIN_TREE=[
  ['Workspace',[['workspace','Home'],['command','Command centre'],['workday','Daily activity']]],
- ['Customers',[['entry','Add customer'],['datasheet','Customer records'],['leads','Lead directory'],['procurement','Prospect research'],['pipeline','Sales pipeline'],['reminders','Follow-ups'],['calls','Conversation history'],['campaigns','Campaigns'],['clientreviews','Client reviews']]],
+ ['Customers',[['entry','Add customer'],['datasheet','Customer records'],['importsheet','Import sheet'],['leads','Lead directory'],['procurement','Prospect research'],['pipeline','Sales pipeline'],['reminders','Follow-ups'],['calls','Conversation history'],['campaigns','Campaigns'],['clientreviews','Client reviews'],['handoffs','Lead handoffs']]],
  ['Team',[['teamspace','My team'],['team','Team & users'],['allocation','Lead allocation'],['workrules','Workday management']]],
  ['Quality',[['audits','Audit queue'],['auditassign','Review assignments'],['coaching','Coaching'],['scores','Quality scores'],['floor','Live floor']]],
  ['Revenue',[['revenue','Revenue & handover'],['commissions','Commissions']]],

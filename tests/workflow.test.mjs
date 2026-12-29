@@ -280,3 +280,16 @@ test('profile nickname cannot change identity or expose infrastructure to employ
  assert.equal((await get(agent,'/profile-preferences')).data.preferred_name,'Sales nickname');
  assert.equal((await get(agent,'/me')).data.name,before.name);
 });
+
+test('scheduled follow-ups are immediately visible within scope and reschedule correctly',async()=>{
+ const r=await send(agent,'/leads',{business:'Scheduled follow-up test',phone:'9876543288'});
+ assert.equal(r.status,201);
+ const due='2099-02-01T10:30:00.000Z';
+ assert.equal((await send(agent,'/leads/'+r.data.id,{follow_up:due},'PATCH')).status,200);
+ const mine=(await get(agent,'/follow-ups')).data;
+ assert.ok(mine.some(l=>l.lead_id===r.data.id&&l.due_at===due));
+ assert.ok(!(await get(other,'/follow-ups')).data.some(l=>l.lead_id===r.data.id));
+ assert.ok((await get(admin,'/follow-ups')).data.some(l=>l.lead_id===r.data.id));
+ assert.equal((await send(agent,'/leads/'+r.data.id,{follow_up:null},'PATCH')).status,200);
+ assert.ok(!(await get(agent,'/follow-ups')).data.some(l=>l.lead_id===r.data.id));
+});
