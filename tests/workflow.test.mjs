@@ -239,3 +239,21 @@ test('commission reconciliation exposes collection gaps without changing payout 
  const csv=await fetch(base+'/api/commissions?format=csv',{headers:{Cookie:agent}});
  assert.match(await csv.text(),/received_paise,outstanding_paise,collection_review/);
 });
+
+test('contact sheet preview, scoped assignment, duplicate protection and batch filtering',async()=>{
+ const teams=(await get(admin,'/teams')).data,north=teams.find(t=>t.name==='Team North').id;
+ const users=(await get(admin,'/users')).data,owner=users.find(u=>u.username==='agent').id,foreign=users.find(u=>u.username==='other').id;
+ const manager=await login('manager');
+ const file=Buffer.from('Company Name,Mobile,Notes,Tags\nSample Alpha,9876543261,Website needed,Warm\nSample Beta,9876543262,Call next week,Cold').toString('base64');
+ const preview=await send(manager,'/contacts/import-preview',{name:'team.csv',base64:file});
+ assert.equal(preview.status,200);assert.equal(preview.data.mapping.business,0);assert.equal(preview.data.rows.length,2);
+ assert.equal((await send(auditor,'/contacts/import-preview',{name:'team.csv',base64:file})).status,403);
+ const rows=[{business:'Sample Alpha',phone:'9876543261',tags:'Warm'},{business:'Sample Beta',phone:'9876543262',tags:'Cold'},{business:'Duplicate',phone:'9876543261'}];
+ assert.equal((await send(manager,'/contacts/import',{rows,owner_ids:[foreign]})).status,403);
+ assert.equal((await send(admin,'/contacts/import',{rows})).status,400);
+ const result=await send(manager,'/contacts/import',{rows,owner_ids:[owner],eligible:false,sheet_name:'team.csv'});
+ assert.equal(result.status,200);assert.equal(result.data.added,2);assert.equal(result.data.assigned,2);assert.equal(result.data.errors.length,1);
+ const filtered=await get(agent,'/leads?tag='+encodeURIComponent(result.data.batch_tag));assert.equal(filtered.data.total,2);
+ assert.equal((await get(other,'/leads?tag='+encodeURIComponent(result.data.batch_tag))).data.total,0);
+ assert.ok(filtered.data.rows.every(x=>x.team_id===north));
+});
