@@ -11,7 +11,8 @@ const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const pkg=JSON.parse(read('package.json'));
 const lock=JSON.parse(read('package-lock.json'));
 const vercel=JSON.parse(read('vercel.json'));
-const envExample=read('.env.example');
+// Normalize Windows CRLF checkouts before parsing environment values.
+const envExample=read('.env.example').replace(/\r\n/g,'\n');
 
 test('package-lock.json covers every declared dependency so npm ci can install',()=>{
  // `npm ci` fails outright when the lockfile is missing a declared dependency, which
