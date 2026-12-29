@@ -68,9 +68,9 @@ test('the tag catalogue reaches every screen that shows tags', () => {
 
 test('a supervisor can see who saved each record', () => {
  const sheet = appSource.slice(appSource.indexOf('async function dataSheet'));
- assert.match(sheet, /mine\?\[\]:\['Added by'\]/, 'the records list must name who added the record');
+ assert.match(sheet, /customerRecords\(data.rows,\{showOwner:!mine\}\)/, 'supervisors must see record ownership');
  assert.match(sheet, /mine\?\[\]:\['Associate'\]/, 'the conversations list must name the associate');
- assert.match(sheet, /owner_name\|\|'Unassigned'/);
+ assert.match(appSource, /l.owner_name\|\|'Unassigned'/);
 });
 
 test('a missing migration explains itself instead of returning a bare error', () => {
