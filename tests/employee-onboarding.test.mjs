@@ -23,6 +23,7 @@ test('invited employee receives generated username, sets password and completes 
   const invite=await req('/users',{name:'Alex Sharma',email:'customer@example.test',role:'ASSOCIATE',team_id:teamId,invite:true},admin);assert.equal(invite.status,201);
   const created=await invite.json();assert.equal(created.username,'alex.sharma.2');assert.equal(created.email_accepted,true);
   const duplicate=await req('/users',{name:'Another name',email:'customer@example.test',role:'ASSOCIATE',team_id:teamId,invite:true},admin);assert.equal(duplicate.status,409);
+  assert.ok(readFileSync(capture,'utf8').includes('Username: '+created.username));
   const token=readFileSync(capture,'utf8').match(/#reset=([a-f0-9]{64})/)[1];
   const reset=await req('/auth/reset',{token,password:'test-employee-password-456'});assert.equal(reset.status,200);assert.equal((await reset.json()).username,created.username);
   assert.equal((await req('/auth/reset',{token,password:'test-employee-password-456'})).status,400);

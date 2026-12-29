@@ -62,7 +62,7 @@ test('the scope is written through one guarded helper', () => {
  assert.equal(el.dataset.ui, 'signal');
  // Every screen draws through layout(), so applying it there covers all of them.
  assert.match(appSource, /function layout\(content,liveRoot=null\)\{[^\n]*applyDirection\(\)/);
- assert.match(appSource, /function login\([^)]*\)\{setScope\('ledger'\)/);
+ assert.match(appSource, /function login\([^)]*\)\{(?:resetActivityState\(\);)?setScope\('ledger'\)/);
 });
 
 test('every direction defines the whole token set', () => {
