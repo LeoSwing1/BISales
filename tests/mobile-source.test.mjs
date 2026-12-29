@@ -13,3 +13,14 @@ test('Flutter companion uses server APIs and documents unsigned source status',(
  assert.ok(source.includes('/api$path')&&source.includes("request('/login'"));
  assert.match(read('mobile/README.md'),/uncompiled|source only/i);
 });
+
+test('Android release requires external signing and never uses debug keys',()=>{
+ const gradle=read('mobile/android/app/build.gradle.kts');
+ assert.match(gradle,/Release signing requires/);
+ assert.match(gradle,/BI_ANDROID_KEYSTORE_PATH/);
+ assert.doesNotMatch(gradle,/signingConfigs.getByName\("debug"\)/);
+ const workflow=read('.github/workflows/android-release.yml');
+ assert.match(workflow,/workflow_dispatch/);
+ assert.match(workflow,/environment: mobile-release/);
+ assert.match(workflow,/secrets.BI_ANDROID_KEYSTORE_BASE64/);
+});

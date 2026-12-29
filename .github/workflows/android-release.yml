@@ -1,0 +1,62 @@
+name: Signed BI Sales Android build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: mobile-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.0'
+          channel: stable
+      - name: Prepare isolated Flutter platform shell
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/bi-sales-mobile"
+          flutter create --no-pub --platforms=android --org com.bharatinfotechs --project-name bi_sales_mobile "$target"
+          cp mobile/pubspec.yaml mobile/pubspec.lock "$target/"
+          cp -R mobile/lib/. "$target/lib/"
+          rm -f "$target/test/widget_test.dart"
+          cp mobile/android/app/build.gradle.kts "$target/android/app/build.gradle.kts"
+          cp -R mobile/android/app/src/main/. "$target/android/app/src/main/"
+      - name: Analyze
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bi-sales-mobile"
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build signed APK
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BI_ANDROID_KEYSTORE_BASE64 }}
+          BI_ANDROID_STORE_PASSWORD: ${{ secrets.BI_ANDROID_STORE_PASSWORD }}
+          BI_ANDROID_KEY_ALIAS: ${{ secrets.BI_ANDROID_KEY_ALIAS }}
+          BI_ANDROID_KEY_PASSWORD: ${{ secrets.BI_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing keystore secret}"
+          : "${BI_ANDROID_STORE_PASSWORD:?Missing store password}"
+          : "${BI_ANDROID_KEY_ALIAS:?Missing key alias}"
+          : "${BI_ANDROID_KEY_PASSWORD:?Missing key password}"
+          export BI_ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/bi-sales-release.jks"
+          trap 'rm -f "$BI_ANDROID_KEYSTORE_PATH"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$BI_ANDROID_KEYSTORE_PATH"
+          cd "$RUNNER_TEMP/bi-sales-mobile"
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bi-sales-android-signed
+          path: ${{ runner.temp }}/bi-sales-mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7

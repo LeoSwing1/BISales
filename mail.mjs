@@ -1,5 +1,5 @@
 import {randomBytes,createHash} from 'node:crypto';
-import {brevoConfigured,sendBrevo} from './brevo.mjs';
+import {brevoConfigured,sendBrevo,brevoDelivery} from './brevo.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const now=()=>new Date().toISOString();
 export const emailValid=e=>typeof e==='string'&&e.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
@@ -24,6 +24,21 @@ export function mailService({q,one,run,tx},env=process.env,transport=fetch){
   }
   return {configured:true,processed,accepted};
  }
+ // Check only previously accepted messages with a stored provider reference.
+ // A lookup never sends or resends a message.
+ async function syncDelivery(max=3){
+  if(!brevoConfigured(env))return {configured:false,checked:0,delivered:0};
+  const rows=await q("SELECT id,provider_id,recipient FROM email_outbox WHERE status IN ('ACCEPTED','DEFERRED') AND provider_id<>'' AND created_at>=? AND updated_at<=? ORDER BY updated_at LIMIT ?",new Date(Date.now()-90*86400000).toISOString(),new Date(Date.now()-3600000).toISOString(),max);
+  let checked=0,delivered=0;
+  await Promise.all(rows.map(async row=>{
+   let status=null,error='';
+   try{status=await brevoDelivery(row.provider_id,row.recipient,env,transport)}catch{error='Provider status lookup failed'}
+   await run("UPDATE email_outbox SET status=COALESCE(?,status),error=?,updated_at=? WHERE id=? AND status IN ('ACCEPTED','DEFERRED')",status,error,now(),row.id);
+   checked++;if(status==='DELIVERED')delivered++;
+  }));
+  return {configured:true,checked,delivered};
+ }
+
  async function consume(token,passwordHash){return tx(async()=>{const t=await one('SELECT * FROM password_tokens WHERE token_hash=? AND used_at IS NULL AND expires>?',hash(token),Date.now());if(!t)return null;const u=await one('SELECT id,email,active FROM users WHERE id=?',t.user_id);if(!u?.active||u.email!==t.email)return null;const w=await run('UPDATE password_tokens SET used_at=? WHERE token_hash=? AND used_at IS NULL',now(),hash(token));if(!w.changes)return null;await run('UPDATE users SET pass=? WHERE id=?',passwordHash,u.id);await run('DELETE FROM sessions WHERE user_id=?',u.id);await run('DELETE FROM push_subscriptions WHERE user_id=?',u.id);await run('DELETE FROM password_tokens WHERE user_id=? AND used_at IS NULL',u.id);await run("UPDATE email_outbox SET status='CANCELLED',updated_at=? WHERE user_id=? AND kind IN ('RESET','WELCOME') AND status='QUEUED'",now(),u.id);await queue(u.id,t.purpose==='WELCOME'?'ACTIVATION':'SECURITY',hash(token),'Account password updated','Your BI Sales password was set successfully. If you did not request this, contact your administrator.');return u.id})}
- return {queue,limit,deliver,drain,consume};
+ return {queue,limit,deliver,drain,consume,syncDelivery};
 }
