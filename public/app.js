@@ -610,7 +610,7 @@ try{tutorialEnabled=window.localStorage.getItem('bi-tutorial-enabled')==='true'}
 const clockFormat=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
 function clockText(date=new Date()){return clockFormat.format(date)+' IST'}
 function learningBar(){
- return `<div class="learning-bar" aria-label="Help and time"><time data-bi-clock datetime="${new Date().toISOString()}">${E(clockText())}</time><div class="learning-actions"><button type="button" data-learning="tutorial" aria-pressed="${tutorialEnabled}">Tutorial <span aria-hidden="true">${tutorialEnabled?'On':'Off'}</span></button><button type="button" data-learning="onboarding" aria-haspopup="dialog">Onboarding</button></div></div>`;
+ return `<div class="learning-bar" aria-label="Help and time"><time data-bi-clock datetime="${new Date().toISOString()}">${E(clockText())}</time><div class="learning-actions"><button type="button" data-learning="tutorial" aria-pressed="${tutorialEnabled}">Tutorial <span aria-hidden="true">${tutorialEnabled?'On':'Off'}</span></button><button type="button" data-learning="onboarding" aria-haspopup="dialog">Onboarding</button><button type="button" data-learning="decision" aria-haspopup="dialog">Decision tree</button></div></div>`;
 }
 const guideTips={
  login:['Sign in','Enter your assigned username and password. Use Forgot password if you need a recovery link.'],
@@ -635,7 +635,7 @@ const guideTips={
 };
 function learningTip(key){
  const [heading,detail]=guideTips[key]||['Using this section','Use the available actions to review or update records within your role. Open Onboarding for a guided walkthrough.'];
- return `<section class="learning-tip" data-learning-tip ${tutorialEnabled?'':'hidden'}><b>${E(heading)}</b><p>${E(detail)}</p><button type="button" data-learning="onboarding" aria-haspopup="dialog">Open guided onboarding</button></section>`;
+ return `<section class="learning-tip" data-learning-tip ${tutorialEnabled?'':'hidden'}><b>${E(heading)}</b><p>${E(detail)}</p><button type="button" data-learning="onboarding" aria-haspopup="dialog">Open guided onboarding</button> <button type="button" data-learning="decision" aria-haspopup="dialog">What should I do?</button></section>`;
 }
 function onboardingSteps(role){
  if(!role)return [
@@ -661,6 +661,131 @@ function onboardingSteps(role){
   ['Review quality','Review the audit queue and coaching where available.','audits']
  ];
 }
+// Decision guidance is read-only. Destinations are checked against the signed-in
+// navigation, and the server remains responsible for authorization.
+function decisionTree(){
+ const leaf=(title,steps,target='',roles=null)=>({title,steps,target,roles});
+ const branch=(title,choices)=>({title,choices});
+ return branch('What do you need to do?',[
+  branch('Customer or lead',[
+   leaf('Add a new customer',['Open Add customer.','Enter the number, name and conversation notes. Check for an existing record before saving.','Add relevant tags and optional requirements. Save, then confirm the entry in Customer records.'],'entry'),
+   leaf('Find an existing customer',['Open the Lead directory.','Search by number or business name and use the status filters.','Open the matching record. Avoid creating a duplicate.'],'leads'),
+   leaf('Update notes or tags',['Open Customer records and select the customer.','Edit the permitted fields and choose relevant tags.','Save and reopen the record to confirm the changes.'],'datasheet'),
+   leaf('Choose a customer status',['Open Add customer or the existing record.','Use Hot or Warm for an active opportunity, Cold for low interest, or Frozen when work is paused.','Write the reason and next action. Use your team’s agreed definitions and save.'],'entry'),
+   leaf('Add business requirements',['Open the customer record or Add customer.','Expand More customer details and enter the requirements, business type and budget if known.','Save only confirmed information.'],'entry'),
+   leaf('Customer asked not to be contacted',['Open the customer record.','Record the request and use the do-not-contact control if your role permits it.','Stop outreach. Ask your supervisor to apply the restriction if you cannot edit it.'],'leads'),
+   leaf('Request management verification',['Save the customer details and supporting notes.','Ask your manager to review the record in Client reviews.','Wait for approval before treating the record as verified.'],'',['ADMIN','MANAGER','TL','ASSOCIATE']),
+   leaf('Review a client verification',['Open Client reviews.','Select the pending record and inspect the evidence and current version.','Approve or request corrections using the available review controls.'],'clientreviews')
+  ]),
+  branch('Conversation or recording',[
+   leaf('Document a conversation',['Open Add customer or the existing customer record.','Enter the actual outcome and notes. Include requirements, classification and next action where applicable.','Save the record. Do not mark a connection that did not happen.'],'entry'),
+   leaf('Attach an authorized recording',['Open Add customer and expand Conversation or recording.','Select the audio file and confirm documented permission from all participants.','Save and verify the attachment on the record. If consent is missing, do not upload.'],'entry'),
+   leaf('Review a saved recording',['Open Conversation history and select the relevant record.','Play the recording only if you have access.','Record quality feedback through the audit controls if authorized.'],'calls'),
+   leaf('Log an unsuccessful contact',['Open Add customer or the existing conversation workflow.','Record the actual outcome such as no answer or busy and add a short reason.','Schedule another attempt only when appropriate. Save the record.'],'entry'),
+   leaf('An upload failed',['Check the connection and file type and size shown on the form.','Keep the original recording secure and retry only after confirming consent.','If it still fails, report the error to your administrator without sharing the audio in chat.'],'')
+  ]),
+  branch('Follow-up or reminder',[
+   leaf('Schedule a follow-up',['Open the customer record.','Enter the agreed follow-up date and time and add a note about the next action.','Save and check the record.'],'leads'),
+   leaf('Review due follow-ups',['Open Follow-ups.','Review the due time and customer details.','Open the record, document the outcome and reschedule only if needed.'],'reminders'),
+   leaf('A reminder is incorrect',['Open the related customer record.','Correct or remove the follow-up based on the latest agreement.','Save and refresh the follow-up inbox.'],'leads')
+  ]),
+  branch('Daily work or performance',[
+   leaf('Check today’s target',['Open Daily activity.','Review the server-recorded target and documented activity.','Complete any missing records before submitting the day.'],'workday'),
+   leaf('Submit the day',['Open Daily activity.','Review the totals and resolve open work.','Add the required notes and submit when the day is complete.'],'workday'),
+   leaf('Review productivity',['Open Productivity.','Choose the report date and review activity and target totals.','Raise discrepancies with your supervisor using the underlying records.'],'productivity'),
+   leaf('Review team performance',['Open Command centre.','Check team totals and pending items for the selected period.','Open the relevant employee or activity view to investigate.'],'command'),
+   leaf('Review an incentive',['Open Productivity and select the relevant day.','Review any approved incentive and its recorded reason.','Ask a manager to investigate discrepancies before treating it as payable.'],'productivity'),
+   leaf('Review reports or targets',['Open Performance reports.','Select the reporting period.','Review or export the permitted report. Use the target controls only if authorized.'],'reports')
+  ]),
+  branch('Team or lead assignment',[
+   leaf('Assign leads',['Open Lead allocation.','Select eligible leads and active associates in your permitted team.','Review the selection before submitting and verify the resulting assignments.'],'allocation'),
+   leaf('Manage an employee account',['Open Team & users.','Enter the employee’s verified details, role and team.','Send the invitation through the available controls and check its status in Email operations.'],'team'),
+   leaf('Research a new prospect',['Open Prospect research.','Enter the business identity, contact and supporting research.','Submit for verification. Wait for authorized clearance before outreach.'],'procurement',['ADMIN','MANAGER','TL']),
+   leaf('Review a campaign',['Open Campaigns.','Check the team, approved script and campaign state.','Ask the campaign owner to correct any missing assignment or paused campaign.'],'campaigns'),
+   leaf('Review team activity',['Open My team.','Review the activity visible to your role.','Contact the responsible supervisor about missing or incorrect assignments.'],'teamspace'),
+   leaf('Manage workday exceptions',['Open Workday management.','Select the employee and date.','Document the reason and save only with the required approval.'],'workrules'),
+   leaf('Manage available tags',['Open Tag catalogue.','Review existing tags to avoid duplicates.','Add or update an approved tag, then verify it is available in customer entry.'],'tagcatalog')
+  ]),
+  branch('Quality or coaching',[
+   leaf('Audit a conversation',['Open Audit queue.','Review the conversation and authorized evidence.','Complete the scorecard with specific feedback and submit if permitted.'],'audits'),
+   leaf('Assign an independent review',['Open Review assignments.','Choose an eligible completed conversation and an authorized auditor.','Save the assignment and confirm it appears in the list.'],'auditassign',['ADMIN','MANAGER','TL']),
+   leaf('Correct a quality concern',['Open Coaching and read the reviewer’s feedback.','Document the corrective action and acknowledge it when requested.','Ask the assigned reviewer to confirm closure.'],'coaching'),
+   leaf('Review coaching feedback',['Open Coaching.','Read the evidence and requested corrective actions.','Acknowledge or record an action plan when the controls allow it.'],'coaching'),
+   leaf('Monitor the live floor',['Open Live floor.','Review the current team activity within your scope.','Open the relevant record before taking action.'],'floor')
+  ]),
+  branch('Sales, payments or commission',[
+   leaf('Review a pending sale',['Open Revenue & handover.','Check the approved sale details and supporting reference.','Ask an authorized manager to resolve discrepancies before recording payment.'],'revenue'),
+   leaf('Record a verified receipt',['Open Revenue & handover.','Select the approved sale and verify the amount and reference against payment evidence.','Record the receipt if authorized and check the remaining balance.'],'revenue',['ADMIN','MANAGER']),
+   leaf('Complete customer handover',['Open Revenue & handover.','Check the requirements and receipt status.','Update the handover only when the receiving team and approval are confirmed.'],'revenue',['ADMIN','MANAGER']),
+   leaf('Review commission or payout',['Open Commissions.','Review the approved sale and commission ledger.','Record a payout only after external payment is confirmed and you have permission.'],'commissions')
+  ]),
+  branch('Account, alerts or integrations',[
+   leaf('Change my password',['Open Settings.','Enter the current password and a strong new password.','Save and sign in again when prompted.'],'settings'),
+   leaf('Recover my password',['Return to the sign-in screen.','Select Forgot password and enter your registered email.','Use the recovery link if it arrives. Contact your administrator if the address needs updating.'],''),
+   leaf('Enable notifications',['Open Settings.','Select Enable background alerts and allow browser permission if supported.','Check Notifications for in-portal alerts. Device delivery still needs verification.'],'settings'),
+   leaf('Install BI Sales',['Open Settings or your browser’s install menu.','Choose Install app when available and follow the device prompt.','Sign in and verify notifications separately if needed.'],'settings'),
+   leaf('Review an alert',['Open Notifications.','Read the alert and open the linked work where available.','Mark it read after reviewing.'],'notifications'),
+   leaf('Investigate missing email',['Open Email operations.','Check the recipient, queue status and provider response.','Review uncertain sends with the provider before retrying to avoid duplicates.'],'email'),
+   leaf('Check integration readiness',['Open Integration readiness.','Review the database and provider states.','Follow the indicated action for each unverified or failed service.'],'integrations')
+  ]),
+  branch('Something is not working',[
+   leaf('A page will not load',['Check your connection and retry the page.','Keep unsaved notes somewhere approved for confidential work.','Report the page name, time and error to your administrator.'],''),
+   leaf('I cannot see an action',['Check your signed-in role and team in My profile.','Ask your supervisor whether the action is authorized.','Do not share accounts or attempt to bypass access controls.'],'profile'),
+   leaf('Records look out of date',['Refresh the relevant list and check the sync status.','Confirm the record was saved and that you are in the correct team.','Report persistent differences with the record reference to your supervisor.'],'datasheet'),
+   leaf('I forgot my username',['Ask your administrator to confirm your registered account.','Use the registered email for password recovery if needed.','Never send your password in a message.'],'')
+  ])
+ ]);
+}
+function visibleDecisionTree(node,allowed,role){
+ if(node.choices){
+  const choices=node.choices.map(n=>visibleDecisionTree(n,allowed,role)).filter(Boolean);
+  return choices.length?{...node,choices}:null;
+ }
+ if(node.roles&&!node.roles.includes(role))return null;
+ if(node.target&&!allowed.has(node.target))return null;
+ return node;
+}
+function openDecisionTree(opener){
+ if(document.querySelector('#bi-decision-dialog'))return;
+ const allowed=new Set(me?workspaceItems().map(([key])=>key):[]);
+ const root=me?visibleDecisionTree(decisionTree(),allowed,me.role):{
+  title:'Sign-in help',choices:[
+   {title:'Sign in',steps:['Enter the username and password provided by your administrator.','Use Forgot password if you need a recovery link.'],target:''},
+   {title:'Account access problem',steps:['Confirm you are using the correct portal address.','Ask your administrator to check your account and registered email.','Keep passwords and recovery links private.'],target:''}
+  ]
+ };
+ const dialog=document.createElement('dialog');dialog.id='bi-decision-dialog';dialog.className='learning-dialog decision-dialog';
+ dialog.setAttribute('aria-labelledby','bi-decision-title');
+ const trail=[root];
+ function draw(){
+  const node=trail[trail.length-1];
+  dialog.innerHTML=`<div class="learning-dialog-head"><h2 id="bi-decision-title">Decision tree</h2><button type="button" data-decision="close" aria-label="Close decision tree">×</button></div>
+   <p class="muted">${E(trail.slice(0,-1).map(n=>n.title).join(' › ')||'Choose a situation to see what to do.')}</p>
+   <h3 tabindex="-1">${E(node.title)}</h3>
+   ${node.choices?`<div class="decision-choices">${node.choices.map((n,i)=>`<button type="button" data-decision="choice" data-choice="${i}">${E(n.title)} <span aria-hidden="true">›</span></button>`).join('')}</div>`
+    :`<ol class="decision-steps">${node.steps.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`}
+   <div class="learning-dialog-actions">
+    ${!node.choices&&node.target&&allowed.has(node.target)?'<button type="button" class="primary" data-decision="open">Open section</button>':''}
+    ${trail.length>1?'<button type="button" data-decision="back">Back</button><button type="button" data-decision="restart">Start over</button>':''}
+   </div>`;
+ }
+ dialog.addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-decision]');if(!btn)return;
+  const action=btn.dataset.decision,node=trail[trail.length-1];
+  if(action==='close'){dialog.close();return}
+  if(action==='open'){
+   if(!me||!allowed.has(node.target))return;
+   if(entryDirty&&!await confirmEntryLeave())return;
+   dialog.close();await go(node.target);return;
+  }
+  if(action==='choice'&&node.choices?.[Number(btn.dataset.choice)])trail.push(node.choices[Number(btn.dataset.choice)]);
+  if(action==='back'&&trail.length>1)trail.pop();
+  if(action==='restart')trail.splice(1);
+  draw();dialog.querySelector('h3')?.focus();
+ });
+ dialog.addEventListener('close',()=>{dialog.remove();if(!document.querySelector('#bi-decision-dialog')&&opener?.isConnected)opener.focus()},{once:true});
+ draw();document.body.append(dialog);dialog.showModal();
+}
 function updateLearningUI(){
  for(const el of document.querySelectorAll('[data-learning="tutorial"]')){
   el.setAttribute('aria-pressed',String(tutorialEnabled));
@@ -681,12 +806,14 @@ function openOnboarding(opener){
    <p class="muted">Step ${index+1} of ${steps.length}</p><progress value="${index+1}" max="${steps.length}" aria-label="Onboarding progress"></progress>
    <h3>${E(heading)}</h3><p>${E(detail)}</p><div class="learning-dialog-actions">
    ${target&&allowed.has(target)?'<button type="button" data-step="open">Open this section</button>':''}
+   <button type="button" data-step="decision">Decision tree</button>
    <button type="button" data-step="back" ${index===0?'disabled':''}>Back</button>
    <button type="button" class="primary" data-step="next">${index===steps.length-1?'Finish':'Next'}</button></div>`;
  }
  dialog.addEventListener('click',async e=>{
   const action=e.target.closest('[data-step]')?.dataset.step;if(!action)return;
   if(action==='close'||(action==='next'&&index===steps.length-1)){dialog.close();return}
+  if(action==='decision'){dialog.close();openDecisionTree(opener);return}
   if(action==='open'){const target=steps[index][2];if(entryDirty&&!await confirmEntryLeave())return;dialog.close();if(me&&allowed.has(target))await go(target);return}
   if(action==='back'&&index>0)index--;else if(action==='next'&&index<steps.length-1)index++;
   draw();dialog.querySelector('[data-step="next"]')?.focus();
@@ -701,6 +828,7 @@ app.addEventListener('click',e=>{
   try{window.localStorage.setItem('bi-tutorial-enabled',String(tutorialEnabled))}catch{}
   updateLearningUI();
  }else if(el.dataset.learning==='onboarding')openOnboarding(el);
+ else if(el.dataset.learning==='decision')openDecisionTree(el);
 });
 setInterval(()=>{
  for(const el of document.querySelectorAll('[data-bi-clock]')){const date=new Date();el.textContent=clockText(date);el.dateTime=date.toISOString()}
