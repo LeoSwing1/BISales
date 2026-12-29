@@ -1,0 +1,41 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {targetEscalation} from '../target-escalation.mjs';
+import {dayBounds} from '../productivity.mjs';
+
+test('target reviews are team scoped and unreviewed misses escalate once',async()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec(`
+ CREATE TABLE users(id INTEGER PRIMARY KEY,name TEXT,role TEXT,team_id INTEGER,active INTEGER);
+ CREATE TABLE activity_alerts(agent_id INTEGER,day TEXT,created_at TEXT);
+ CREATE TABLE events(id INTEGER PRIMARY KEY,actor_id INTEGER,action TEXT,detail TEXT,created_at TEXT);
+ CREATE TABLE calls(agent_id INTEGER,lead_id INTEGER,phase TEXT,outcome TEXT,ended_at TEXT);
+ CREATE TABLE daily_workdays(agent_id INTEGER,day TEXT,target INTEGER);
+ CREATE TABLE daily_targets(agent_id INTEGER,target INTEGER);
+ CREATE TABLE workday_exceptions(agent_id INTEGER,day TEXT);
+ CREATE TABLE notifications(user_id INTEGER,message TEXT,created_at TEXT);
+ INSERT INTO users VALUES(1,'Admin','ADMIN',NULL,1),(2,'North manager','MANAGER',10,1),(3,'South manager','MANAGER',20,1),(4,'North employee','ASSOCIATE',10,1),(5,'South employee','ASSOCIATE',20,1),(6,'Excused','ASSOCIATE',10,1);
+ `);
+ const day=new Date(Date.now()-3*86400000).toISOString().slice(0,10),created=new Date(Date.now()-2*86400000).toISOString();
+ for(const id of [4,5,6])db.prepare('INSERT INTO activity_alerts VALUES(?,?,?)').run(id,day,created);
+ db.prepare('INSERT INTO workday_exceptions VALUES(?,?)').run(6,day);
+ const q=async(s,...a)=>db.prepare(s).all(...a),one=async(s,...a)=>db.prepare(s).get(...a),run=async(s,...a)=>db.prepare(s).run(...a);
+ const check=(ok,message,status=400)=>{if(!ok)throw Object.assign(new Error(message),{status})};
+ const now=()=>new Date().toISOString(),sent=[];
+ const event=async(u,action,l,c,detail)=>run('INSERT INTO events(actor_id,action,detail,created_at) VALUES(?,?,?,?)',u.id,action,JSON.stringify(detail),now());
+ const service=targetEscalation({q,one,run,tx:async f=>f(),now,check,num:Number,str:v=>String(v||''),high:u=>['ADMIN','MANAGER'].includes(u.role),event,mail:{queue:async(...a)=>sent.push(a)},databaseMode:'sqlite'});
+ const ctx={input:async req=>req,json:(res,status,data)=>Object.assign(res,{status,data})};
+ const north={id:2,role:'MANAGER',team_id:10};
+ const response={};await service.handle({},response,north,'/api/target-reviews','GET',null,ctx);
+ assert.deepEqual(response.data.map(x=>x.agent_id).sort(),[4,6]);
+ await assert.rejects(service.handle({agent_id:5,day,note:'Cross-team'}, {},north,'/api/target-reviews','POST',null,ctx),e=>e.status===404);
+ await service.handle({agent_id:4,day,note:'Reviewed workload'}, {},north,'/api/target-reviews','POST',null,ctx);
+ assert.equal(await service.process(),1);
+ assert.equal(sent.length,1);assert.equal(sent[0][0],1);assert.equal(sent[0][1],'TARGET_ESCALATION');
+ assert.equal(await service.process(),0);
+ await assert.rejects(service.handle({}, {},{id:4,role:'ASSOCIATE'},'/api/target-reviews','GET',null,ctx),e=>e.status===403);
+ const [from]=dayBounds(day);
+ db.prepare("INSERT INTO calls VALUES(5,99,'DONE','CONNECTED',?)").run(from);
+ db.close();
+});
