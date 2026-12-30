@@ -57,12 +57,23 @@ export function leadHandoffs({q,one,run,tx,now,check,str,num,sameTeam,getLead,ev
   }
   if(p==='/api/lead-handoffs'&&m==='GET'){
    check(isSupervisor(u),'Supervisor role required',403);
-   // Narrow candidates by target before parsing; exact ID is checked below.
-   const rows=u.role==='ADMIN'?await q("SELECT DISTINCT lead_id FROM events WHERE action='LEAD_HANDOFF_REQUESTED'"):await q("SELECT DISTINCT lead_id FROM events WHERE action='LEAD_HANDOFF_REQUESTED' AND detail LIKE ?",'%"target_id":'+u.id+'%');
-   const list=[];
-   for(const row of rows){try{await getLead(u,row.lead_id)}catch{continue}
-    list.push(...(await requests(row.lead_id)).filter(r=>u.role==='ADMIN'||r.target_id===u.id));
-   }
+   // Fetch the visible request and decision histories in two queries, avoiding
+   // one database round trip per lead on large imported sheets.
+   const scope=u.role==='ADMIN'?'1=1':'l.team_id=?';
+   const args=u.role==='ADMIN'?[]:[u.team_id??-1];
+   const rows=await q(`SELECT e.id,e.actor_id,e.lead_id,e.detail,e.created_at,u.name sender,l.business
+    FROM events e JOIN users u ON u.id=e.actor_id JOIN leads l ON l.id=e.lead_id
+    WHERE e.action='LEAD_HANDOFF_REQUESTED' AND ${scope} ORDER BY e.id DESC`,...args);
+   const decisions=await q(`SELECT e.detail FROM events e JOIN leads l ON l.id=e.lead_id
+    WHERE e.action='LEAD_HANDOFF_DECIDED' AND ${scope} ORDER BY e.id DESC`,...args);
+   const byRequest=new Map();
+   for(const row of decisions){const d=parse(row.detail);if(!byRequest.has(d.request_id))byRequest.set(d.request_id,d)}
+   const list=rows.map(r=>{
+    const d=parse(r.detail),decision=byRequest.get(r.id);
+    return {id:r.id,actor_id:r.actor_id,lead_id:r.lead_id,sender:r.sender,target_id:d.target_id,
+     reason:d.reason,priority:d.priority,created_at:r.created_at,business:r.business,
+     status:decision?.decision||'PENDING',decision_note:decision?.note||''};
+   }).filter(r=>u.role==='ADMIN'||r.target_id===u.id);
    json(res,200,list.sort((a,b)=>b.id-a.id));return true;
   }
   match=p.match(/^\/api\/lead-handoffs\/(\d+)\/decision$/);

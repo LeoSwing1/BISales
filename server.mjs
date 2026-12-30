@@ -194,8 +194,8 @@ if(p==='/api/admin/integration-readiness'&&m==='GET'){
  return json(res,200,await integrationReadiness({one,q,databaseMode,brevoConfigured,exotelEnabled,transcriptionEnabled,realtimeConfig,pushConfig,insightsEnabled}));
 }
 if(p==='/api/admin/onboarding'&&m==='GET'){
- check(u.role==='ADMIN','Admin only',403);
- const rows=await q("SELECT u.id,u.username,(SELECT status FROM email_outbox e WHERE e.user_id=u.id AND e.kind='WELCOME' ORDER BY e.created_at DESC LIMIT 1) AS invitation_status,(SELECT MIN(created_at) FROM events v WHERE v.actor_id=u.id AND v.action='LOGIN_SUCCESS') AS first_login FROM users u");
+ check(['ADMIN','MANAGER'].includes(u.role),'Management required',403);
+ const rows=await q("SELECT u.id,u.username,(SELECT status FROM email_outbox e WHERE e.user_id=u.id AND e.kind='WELCOME' ORDER BY e.created_at DESC LIMIT 1) AS invitation_status,(SELECT MIN(created_at) FROM events v WHERE v.actor_id=u.id AND v.action='LOGIN_SUCCESS') AS first_login FROM users u WHERE (?=1 OR (u.team_id=? AND u.role='ASSOCIATE'))",u.role==='ADMIN'?1:0,u.team_id??-1);
  return json(res,200,rows);
 }
 if(p==='/api/onboarding'&&m==='GET'){
@@ -284,8 +284,9 @@ if(p==='/api/workday/start'&&m==='POST'){
 if(p==='/api/workday/lookup'&&m==='GET'){check(u.role!=='AUDITOR','Read-only role',403);const number=phone(url.searchParams.get('phone'));const l=await one('SELECT id,business,phone,owner_id,team_id,eligible,dnc,status FROM leads WHERE phone=?',number);if(l)check(can(u,l,'lead'),'Number already registered; contact your supervisor for assignment',409);return json(res,200,{phone:number,lead:l||null})}
 if(p==='/api/users'&&m==='GET'){const rows=globalAccess(u)?(await q('SELECT id,name,username,role,team_id,phone,active,email FROM users ORDER BY name')):(await q('SELECT id,name,username,role,team_id,active FROM users WHERE team_id=? OR id=? ORDER BY name',u.team_id??-1,u.id));return json(res,200,rows)}
 if(p==='/api/users'&&m==='POST'){
- check(u.role==='ADMIN','Admin only',403);
+ check(['ADMIN','MANAGER'].includes(u.role),'Management required',403);
  const b=await input(req),name=str(b.name),requested=str(b.username,50).toLowerCase();
+ if(u.role==='MANAGER')check(b.role==='ASSOCIATE','Managers may onboard associates only',403);
  check(name&&ROLES.includes(b.role),'Name and role required');
  check(requested||b.invite===true,'Username required for manual accounts');
  if(requested)check(/^[a-z0-9_.-]{3,50}$/.test(requested),'Username must be 3–50 letters, numbers, dots or hyphens');
@@ -294,12 +295,18 @@ if(p==='/api/users'&&m==='POST'){
  check(!b.invite||(email&&brevoConfigured()),'Invitation requires employee email and configured Brevo');
  const password=b.invite?randomBytes(32).toString('hex'):b.password;
  check(typeof password==='string'&&password.length>=12&&password.length<=128,'Use 12–128 character password or email invitation');
- const team=num(b.team_id);
+ const team=u.role==='MANAGER'?u.team_id:num(b.team_id);
+ if(u.role==='MANAGER'){
+  check(b.role==='ASSOCIATE'&&team!=null,'Managers may onboard associates in their own team only',403);
+  check(!num(b.team_id)||num(b.team_id)===team,'Cannot onboard for another team',403);
+  check(!num(b.manager_id)||num(b.manager_id)===u.id,'Only an administrator can change the reporting manager',403);
+  b.manager_id=u.id;
+ }
  if(['MANAGER','TL','AUDITOR','ASSOCIATE'].includes(b.role))check(team&&(await one('SELECT id FROM teams WHERE id=?',team)),'Team required');
  if(team)check((await one('SELECT id FROM teams WHERE id=?',team)),'Unknown team');
  // The onboarding form supplies reporting IDs. Older admin clients may create
  // accounts without them, which remain visibly unassigned until an admin sets them.
- const hasReporting='manager_id' in b||'tl_id' in b;
+ const hasReporting=u.role==='MANAGER'||'manager_id' in b||'tl_id' in b;
  if(hasReporting)await reporting.validate(b.role,team,b.manager_id,b.tl_id);
  const result=await tx(async()=>{
   let username=requested;
