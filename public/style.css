@@ -954,3 +954,9 @@ label,small,.muted{color:var(--ink-soft)}
 .work-reply-form{display:flex;align-items:end;gap:8px}
 .work-reply-form label{flex:1;min-width:0}
 .work-reply-form button{min-height:44px}
+
+/* Keep score filters aligned and usable at narrow widths. */
+form[data-form="scorefilter"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:end;gap:12px;max-width:680px}
+form[data-form="scorefilter"] label{max-width:none;min-width:0}
+form[data-form="scorefilter"] button{min-height:44px;justify-self:start}
+@media(max-width:480px){form[data-form="scorefilter"] button{justify-self:stretch}}

@@ -23,7 +23,7 @@ test('quick customer entry requires only number, name and notes', () => {
 
 test('every optional customer field stays available without blocking the save', () => {
  const html = render('quickEntry()');
- for (const optional of ['contact', 'email', 'city', 'industry', 'website', 'budget', 'requirement', 'classification', 'tags', 'follow_up', 'recording', 'record_consent']) {
+ for (const optional of ['contact', 'email', 'city', 'industry', 'website', 'budget', 'requirement', 'classification', 'tags', 'follow_up_ist', 'recording', 'record_consent']) {
   assert.match(html, new RegExp('name="' + optional + '"'), optional + ' missing');
  }
  // Optional fields must not carry `required`, or a "simple" entry stops being simple.

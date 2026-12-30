@@ -280,3 +280,42 @@ test('profile nickname cannot change identity or expose infrastructure to employ
  assert.equal((await get(agent,'/profile-preferences')).data.preferred_name,'Sales nickname');
  assert.equal((await get(agent,'/me')).data.name,before.name);
 });
+
+test('scheduled follow-ups are immediately visible within scope and reschedule correctly',async()=>{
+ const r=await send(agent,'/leads',{business:'Scheduled follow-up test',phone:'9876543288'});
+ assert.equal(r.status,201);
+ const due='2099-02-01T10:30:00.000Z';
+ assert.equal((await send(agent,'/leads/'+r.data.id,{follow_up:due},'PATCH')).status,200);
+ const mine=(await get(agent,'/follow-ups')).data;
+ assert.ok(mine.some(l=>l.lead_id===r.data.id&&l.due_at===due));
+ assert.ok(!(await get(other,'/follow-ups')).data.some(l=>l.lead_id===r.data.id));
+ assert.ok((await get(admin,'/follow-ups')).data.some(l=>l.lead_id===r.data.id));
+ assert.equal((await send(agent,'/leads/'+r.data.id,{follow_up:null},'PATCH')).status,200);
+ assert.ok(!(await get(agent,'/follow-ups')).data.some(l=>l.lead_id===r.data.id));
+});
+
+test('manager onboarding fixes reporting manager and validates team leader',async()=>{
+ const teams=(await get(admin,'/teams')).data,team=teams.find(t=>t.name==='Team North'),otherTeam=teams.find(t=>t.name==='Team South');
+ const create=(name,role,team_id)=>send(admin,'/users',{name,username:name,role,team_id,password:pwd});
+ const manager=await create('northmanager','MANAGER',team.id),tl=await create('northleader','TL',team.id),foreign=await create('southleader','TL',otherTeam.id);
+ assert.equal(manager.status,201);assert.equal(tl.status,201);assert.equal(foreign.status,201);
+ const cookie=await login('northmanager');
+ const employee={name:'New Associate',username:'newassociate',role:'ASSOCIATE',team_id:team.id,tl_id:tl.data.id,password:pwd};
+ assert.equal((await send(cookie,'/users',{...employee,role:'ADMIN'})).status,403);
+ assert.equal((await send(cookie,'/users',{...employee,team_id:otherTeam.id})).status,403);
+ assert.equal((await send(cookie,'/users',{...employee,manager_id:99999})).status,403);
+ assert.equal((await send(cookie,'/users',{...employee,tl_id:foreign.data.id})).status,400);
+ const created=await send(cookie,'/users',employee);assert.equal(created.status,201);
+ const lines=(await get(admin,'/reporting-assignments')).data;
+ assert.equal(lines.find(x=>x.employee_id===created.data.id).manager_id,manager.data.id);
+ assert.equal(lines.find(x=>x.employee_id===created.data.id).tl_id,tl.data.id);
+ assert.equal((await send(cookie,'/admin/reporting-assignments/'+created.data.id,{manager_id:manager.data.id,tl_id:tl.data.id})).status,403);
+ assert.ok((await get(cookie,'/admin/onboarding')).data.every(x=>x.id!==foreign.data.id));
+ const emp=await login('newassociate');
+ const entry=await send(emp,'/customer-entries',{phone:'9876543999',business:'Follow-up test',remarks:'Requested a meeting',classification:'WARM',follow_up:'2027-02-01T10:00:00+05:30'});
+ assert.equal(entry.status,201);
+ const follow=(await get(emp,'/follow-ups')).data.find(x=>x.lead_id===entry.data.lead_id);
+ assert.equal(follow.owner_id,created.data.id);assert.equal(follow.due_at,'2027-02-01T04:30:00.000Z');
+ const inbox=(await get(cookie,'/lead-handoffs')).data;
+ assert.ok(inbox.some(x=>x.lead_id===entry.data.lead_id&&x.target_id===manager.data.id));
+});

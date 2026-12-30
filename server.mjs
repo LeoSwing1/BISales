@@ -5,6 +5,7 @@ import {reportingAssignments} from './reporting-assignments.mjs';
 import {activityAudit} from './activity.mjs';
 import {jobHistory} from './job-history.mjs';
 import {clientReviews} from './client-review.mjs';
+import {leadHandoffs} from './lead-handoffs.mjs';
 import http from 'node:http';
 import {productivity} from './productivity.mjs';
 import {generateInsight,insightsEnabled} from './insights.mjs';
@@ -59,7 +60,7 @@ const can=(u,row,kind)=>globalAccess(u)||(u.role==='ASSOCIATE'?row[kind==='lead'
 const getLead=async (u,id)=>{const x=(await one('SELECT * FROM leads WHERE id=?',id));check(x&&can(u,x,'lead'),'Lead not found',404);return x};
 const getCall=async (u,id)=>{const x=(await one('SELECT id,lead_id,agent_id,team_id,started_at,ended_at,duration,mode,provider_sid,provider_status,record_consent,phase,outcome,classification,customer_voice,associate_voice,remarks,tags,follow_up,recording_name,provider_recording FROM calls WHERE id=?',id));check(x&&can(u,x,'call'),'Call not found',404);return x};
 const activity=activityAudit({q,one,run,check,num,now:()=>now(),databaseMode,event:(...args)=>event(...args)});
-const event=async (u,action,lead,call,detail={})=>{const r=await run('INSERT INTO events(actor_id,lead_id,call_id,action,detail,created_at) VALUES(?,?,?,?,?,?)',u.id,lead??null,call??null,action,JSON.stringify(await activity.stamp(u,lead,call,detail)),now());const key=String(r.lastInsertRowid);if(action==='LEAD_CREATED'){for(const reviewer of await q("SELECT id FROM users WHERE active=1 AND (role='ADMIN' OR (role='MANAGER' AND team_id=(SELECT team_id FROM leads WHERE id=?))) AND id<>?",lead,u.id)){await run('INSERT INTO notifications(user_id,message,created_at) VALUES(?,?,?)',reviewer.id,'New client record awaits management review.',now());await mail.queue(reviewer.id,'CLIENT_REVIEW',key,'Client record awaiting review','A new client record is available in Client reviews. Sign in to review it.');}}if(['LEAD_CREATED','BULK_ASSIGNED','LEAD_UPDATED'].includes(action)&&(action!=='LEAD_UPDATED'||detail.fields?.includes('owner_id'))){const l=await one('SELECT owner_id FROM leads WHERE id=?',lead);if(l?.owner_id&&l.owner_id!==u.id&&l.owner_id!==detail.previous_owner)await mail.queue(l.owner_id,'ALLOCATION',key,'New lead assigned',`Lead BI-${lead} has been assigned to you. Open the workspace to review it.`)}if(['CALL_AUDITED','COACHING_ASSIGNED'].includes(action)){const c=await one('SELECT agent_id FROM calls WHERE id=?',call);if(c)await mail.queue(c.agent_id,action==='CALL_AUDITED'?'AUDIT':'COACHING',key,action==='CALL_AUDITED'?'Call quality review completed':'New coaching feedback',`Review the feedback for call ${call} in BI Sales.`)}if(['SALE_VALUE_APPROVED','COMMISSION_PAID'].includes(action)){const l=await one('SELECT agent_id AS owner_id FROM sales WHERE lead_id=?',lead);if(l?.owner_id){await mail.queue(l.owner_id,action==='COMMISSION_PAID'?'PAYOUT':'SALE',key,action==='COMMISSION_PAID'?'Commission payout recorded':'Sale approved',`Review the verified record for lead BI-${lead} in your workspace.`);if(action==='SALE_VALUE_APPROVED'&&detail.rate_bps>0)await mail.queue(l.owner_id,'COMMISSION',key,'Commission approved',`Commission for lead BI-${lead} has been approved. Review your ledger.`)}}return r};
+const event=async (u,action,lead,call,detail={})=>{const r=await run('INSERT INTO events(actor_id,lead_id,call_id,action,detail,created_at) VALUES(?,?,?,?,?,?)',u.id,lead??null,call??null,action,JSON.stringify(await activity.stamp(u,lead,call,detail)),now());const key=String(r.lastInsertRowid);if(['LEAD_CREATED','CUSTOMER_ENTRY_SAVED'].includes(action))await handoffs.forwardSubmission(u,lead);if(action==='LEAD_CREATED'){for(const reviewer of await q("SELECT id FROM users WHERE active=1 AND (role='ADMIN' OR (role='MANAGER' AND team_id=(SELECT team_id FROM leads WHERE id=?))) AND id<>?",lead,u.id)){await run('INSERT INTO notifications(user_id,message,created_at) VALUES(?,?,?)',reviewer.id,'New client record awaits management review.',now());await mail.queue(reviewer.id,'CLIENT_REVIEW',key,'Client record awaiting review','A new client record is available in Client reviews. Sign in to review it.');}}if(['LEAD_CREATED','BULK_ASSIGNED','LEAD_UPDATED'].includes(action)&&(action!=='LEAD_UPDATED'||detail.fields?.includes('owner_id'))){const l=await one('SELECT owner_id FROM leads WHERE id=?',lead);if(l?.owner_id&&l.owner_id!==u.id&&l.owner_id!==detail.previous_owner)await mail.queue(l.owner_id,'ALLOCATION',key,'New lead assigned',`Lead BI-${lead} has been assigned to you. Open the workspace to review it.`)}if(['CALL_AUDITED','COACHING_ASSIGNED'].includes(action)){const c=await one('SELECT agent_id FROM calls WHERE id=?',call);if(c)await mail.queue(c.agent_id,action==='CALL_AUDITED'?'AUDIT':'COACHING',key,action==='CALL_AUDITED'?'Call quality review completed':'New coaching feedback',`Review the feedback for call ${call} in BI Sales.`)}if(['SALE_VALUE_APPROVED','COMMISSION_PAID'].includes(action)){const l=await one('SELECT agent_id AS owner_id FROM sales WHERE lead_id=?',lead);if(l?.owner_id){await mail.queue(l.owner_id,action==='COMMISSION_PAID'?'PAYOUT':'SALE',key,action==='COMMISSION_PAID'?'Commission payout recorded':'Sale approved',`Review the verified record for lead BI-${lead} in your workspace.`);if(action==='SALE_VALUE_APPROVED'&&detail.rate_bps>0)await mail.queue(l.owner_id,'COMMISSION',key,'Commission approved',`Commission for lead BI-${lead} has been approved. Review your ledger.`)}}return r};
 // Preserve the previous client record before an edit. History remains in the
 // protected server-side event log and is never sent in notification messages.
 async function archiveClient(u,l,callId=null){
@@ -68,6 +69,7 @@ async function archiveClient(u,l,callId=null){
  if(callId){const c=await one('SELECT id,phase,outcome,classification,customer_voice,associate_voice,remarks,tags,follow_up,record_consent,recording_name FROM calls WHERE id=?',callId);if(c)detail.conversation=c;}
  await event(u,'CLIENT_DATA_BEFORE_EDIT',l.id,callId,detail);
 }
+const handoffs=leadHandoffs({q,one,run,tx,now,check,str,num,sameTeam,getLead,event,input:readJsonBody,json:(r,s,d)=>json(r,s,d),date});
 const safeUser=u=>({id:u.id,username:u.username,name:u.name,role:u.role,team_id:u.team_id,phone:u.phone,active:u.active,email:u.email||''});
 async function createLead(u,b){check(u.role!=='AUDITOR','Read-only role',403);if(['MANAGER','TL'].includes(u.role)&&num(b.team_id))check(sameTeam(u,num(b.team_id)),'Cannot create records for another team',403);const p=phone(b.phone);check(str(b.business),'Business name is required');check(!(await one('SELECT id FROM leads WHERE phone=?',p)),'Phone already exists',409);let owner=u.role==='ASSOCIATE'?u.id:num(b.owner_id), team=globalAccess(u)?num(b.team_id):u.team_id;if(owner){const a=(await one('SELECT * FROM users WHERE id=? AND active=1',owner));check(a&&a.role!=='AUDITOR'&&(globalAccess(u)||a.id===u.id||sameTeam(u,a.team_id)),'Invalid assignment',403);team=a.team_id}if(team)check((await one('SELECT id FROM teams WHERE id=?',team)),'Unknown team');
 const r=(await run('INSERT INTO leads(business,contact,phone,email,city,industry,source,website,requirement,budget,tags,owner_id,team_id,eligible,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',str(b.business),str(b.contact),p,str(b.email),str(b.city),str(b.industry),str(b.source),str(b.website),str(b.requirement,3000),str(b.budget),tags(b.tags),owner,team,bool(b.eligible)?1:0,now(),now()));const id=Number(r.lastInsertRowid);(await event(u,'LEAD_CREATED',id,null));return id;}
@@ -182,6 +184,7 @@ if(await incidents.route(req,res,u,p,m))return;
 if(await prod.handle(req,res,u,p,m,url))return;
 if(await targetReviews.handle(req,res,u,p,m,url,{input,json}))return;
 if(await expand(req,res,u,p,m,url))return;
+if(await handoffs.route(req,res,u,p,m,url))return;
 if(await reviews.route(req,res,u,p,m,url))return;
 if(await ops.route(req,res,u,p,m,url))return;
 if(p==='/api/logout'&&m==='POST'){const token=(req.headers.cookie||'').match(/bi_session=([a-f0-9]+)/)?.[1];if(token){await tx(async()=>{await prod.endSession(u,hash(token));await run('DELETE FROM push_subscriptions WHERE session_hash=? AND user_id=?',hash(token),u.id);await run('DELETE FROM sessions WHERE token=?',hash(token));});}res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
@@ -191,8 +194,8 @@ if(p==='/api/admin/integration-readiness'&&m==='GET'){
  return json(res,200,await integrationReadiness({one,q,databaseMode,brevoConfigured,exotelEnabled,transcriptionEnabled,realtimeConfig,pushConfig,insightsEnabled}));
 }
 if(p==='/api/admin/onboarding'&&m==='GET'){
- check(u.role==='ADMIN','Admin only',403);
- const rows=await q("SELECT u.id,u.username,(SELECT status FROM email_outbox e WHERE e.user_id=u.id AND e.kind='WELCOME' ORDER BY e.created_at DESC LIMIT 1) AS invitation_status,(SELECT MIN(created_at) FROM events v WHERE v.actor_id=u.id AND v.action='LOGIN_SUCCESS') AS first_login FROM users u");
+ check(['ADMIN','MANAGER'].includes(u.role),'Management required',403);
+ const rows=await q("SELECT u.id,u.username,(SELECT status FROM email_outbox e WHERE e.user_id=u.id AND e.kind='WELCOME' ORDER BY e.created_at DESC LIMIT 1) AS invitation_status,(SELECT MIN(created_at) FROM events v WHERE v.actor_id=u.id AND v.action='LOGIN_SUCCESS') AS first_login FROM users u WHERE (?=1 OR (u.team_id=? AND u.role='ASSOCIATE'))",u.role==='ADMIN'?1:0,u.team_id??-1);
  return json(res,200,rows);
 }
 if(p==='/api/onboarding'&&m==='GET'){
@@ -281,8 +284,9 @@ if(p==='/api/workday/start'&&m==='POST'){
 if(p==='/api/workday/lookup'&&m==='GET'){check(u.role!=='AUDITOR','Read-only role',403);const number=phone(url.searchParams.get('phone'));const l=await one('SELECT id,business,phone,owner_id,team_id,eligible,dnc,status FROM leads WHERE phone=?',number);if(l)check(can(u,l,'lead'),'Number already registered; contact your supervisor for assignment',409);return json(res,200,{phone:number,lead:l||null})}
 if(p==='/api/users'&&m==='GET'){const rows=globalAccess(u)?(await q('SELECT id,name,username,role,team_id,phone,active,email FROM users ORDER BY name')):(await q('SELECT id,name,username,role,team_id,active FROM users WHERE team_id=? OR id=? ORDER BY name',u.team_id??-1,u.id));return json(res,200,rows)}
 if(p==='/api/users'&&m==='POST'){
- check(u.role==='ADMIN','Admin only',403);
+ check(['ADMIN','MANAGER'].includes(u.role),'Management required',403);
  const b=await input(req),name=str(b.name),requested=str(b.username,50).toLowerCase();
+ if(u.role==='MANAGER')check(b.role==='ASSOCIATE','Managers may onboard associates only',403);
  check(name&&ROLES.includes(b.role),'Name and role required');
  check(requested||b.invite===true,'Username required for manual accounts');
  if(requested)check(/^[a-z0-9_.-]{3,50}$/.test(requested),'Username must be 3–50 letters, numbers, dots or hyphens');
@@ -291,12 +295,18 @@ if(p==='/api/users'&&m==='POST'){
  check(!b.invite||(email&&brevoConfigured()),'Invitation requires employee email and configured Brevo');
  const password=b.invite?randomBytes(32).toString('hex'):b.password;
  check(typeof password==='string'&&password.length>=12&&password.length<=128,'Use 12–128 character password or email invitation');
- const team=num(b.team_id);
+ const team=u.role==='MANAGER'?u.team_id:num(b.team_id);
+ if(u.role==='MANAGER'){
+  check(b.role==='ASSOCIATE'&&team!=null,'Managers may onboard associates in their own team only',403);
+  check(!num(b.team_id)||num(b.team_id)===team,'Cannot onboard for another team',403);
+  check(!num(b.manager_id)||num(b.manager_id)===u.id,'Only an administrator can change the reporting manager',403);
+  b.manager_id=u.id;
+ }
  if(['MANAGER','TL','AUDITOR','ASSOCIATE'].includes(b.role))check(team&&(await one('SELECT id FROM teams WHERE id=?',team)),'Team required');
  if(team)check((await one('SELECT id FROM teams WHERE id=?',team)),'Unknown team');
  // The onboarding form supplies reporting IDs. Older admin clients may create
  // accounts without them, which remain visibly unassigned until an admin sets them.
- const hasReporting='manager_id' in b||'tl_id' in b;
+ const hasReporting=u.role==='MANAGER'||'manager_id' in b||'tl_id' in b;
  if(hasReporting)await reporting.validate(b.role,team,b.manager_id,b.tl_id);
  const result=await tx(async()=>{
   let username=requested;
@@ -426,6 +436,15 @@ if(p==='/api/allocation'&&m==='POST'){check(high(u)||u.role==='TL','Allocation r
 if(p==='/api/targets'&&m==='POST'){check(high(u)||u.role==='TL','Manager or TL required',403);const b=await input(req),a=(await one('SELECT * FROM users WHERE id=? AND active=1',num(b.agent_id)));check(a&&a.role==='ASSOCIATE'&&sameTeam(u,a.team_id),'Invalid associate',403);check(/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month),'Invalid month');for(const k of ['call_target','sale_target','revenue_paise','rate_bps'])check(Number.isSafeInteger(b[k])&&b[k]>=0&&b[k]<=(k==='rate_bps'?10000:100000000000),`Invalid ${k}`);await tx(async()=>{await run('INSERT INTO targets(agent_id,month,call_target,sale_target,revenue_paise,rate_bps) VALUES(?,?,?,?,?,?) ON CONFLICT(agent_id,month) DO UPDATE SET call_target=excluded.call_target,sale_target=excluded.sale_target,revenue_paise=excluded.revenue_paise,rate_bps=excluded.rate_bps',a.id,b.month,b.call_target,b.sale_target,b.revenue_paise,b.rate_bps);await event(u,'MONTHLY_TARGET_UPDATED',null,null,{agent_id:a.id,day:b.month})});return json(res,200,{ok:true})}
 if(p==='/api/sales'&&m==='POST'){check(high(u),'Manager approval required',403);const b=await input(req),id=num(b.lead_id);check(Number.isSafeInteger(b.amount_paise)&&b.amount_paise>0&&b.amount_paise<=100000000000,'Invalid project value');check(Number.isInteger(b.rate_bps)&&b.rate_bps>=0&&b.rate_bps<=10000,'Invalid commission rate');check(str(b.reference,500),'Provide approval/payment reference');const r=(await tx(async ()=>{const l=(await getLead(u,id));check(!l.dnc&&['SALE_PENDING','SALE'].includes(l.status)&&l.owner_id,'Pending or legacy approved sale with assigned associate required',409);check(!(await one('SELECT id FROM sales WHERE lead_id=?',id)),'Sale already recorded',409);const a=(await one('SELECT * FROM users WHERE id=?',l.owner_id));check(a&&a.role==='ASSOCIATE','Sale must have an associate');const x=(await run('INSERT INTO sales(lead_id,agent_id,team_id,approved_by,amount_paise,rate_bps,reference,approved_at) VALUES(?,?,?,?,?,?,?,?)',id,l.owner_id,l.team_id,u.id,b.amount_paise,b.rate_bps,str(b.reference,500),now()));(await run("UPDATE leads SET status='SALE',follow_up=NULL,updated_at=? WHERE id=?",now(),id));(await event(u,'SALE_VALUE_APPROVED',id,null,{amount_paise:b.amount_paise,rate_bps:b.rate_bps}));return Number(x.lastInsertRowid)}));return json(res,201,{id:r})}
 if(p==='/api/reports'&&m==='GET'){const result=(await report(u,url.searchParams.get('period')||'month'));if(url.searchParams.get('format')==='csv'){const cols=['name','calls','connected','completed','duration_seconds','audited_calls','quality','sales','revenue_paise','commission_paise','call_target','sale_target','revenue_target_paise'];const csv=[cols.join(','),...result.associates.map(r=>cols.map(k=>csvCell(r[k])).join(',')),'', 'auditor,audits,unique_calls,average_score',...result.auditors.map(r=>[r.name,r.audits,r.unique_calls,r.quality].map(csvCell).join(','))].join('\r\n');res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bi-sales-report.csv"','Cache-Control':'no-store'});return res.end('\ufeff'+csv)}return json(res,200,result)}
+// Scheduled follow-ups are visible immediately, including dates in the future.
+if(p==='/api/follow-ups'&&m==='GET'){
+ check(u.role!=='AUDITOR','Follow-ups are restricted',403);
+ const [where,args]=scope(u,'lead','l');
+ const rows=await q(`SELECT l.id lead_id,l.business,l.phone,l.status,l.follow_up due_at,l.owner_id,u.name owner_name
+  FROM leads l LEFT JOIN users u ON u.id=l.owner_id WHERE ${where} AND l.follow_up IS NOT NULL
+  AND l.dnc=0 AND l.status NOT IN ('SALE','LOST','DNC') ORDER BY l.follow_up,l.id LIMIT 500`,...args);
+ return json(res,200,rows);
+}
 if(p==='/api/reminders'&&m==='GET'){(await reminderTick());return json(res,200,(await q('SELECT r.*,l.business,l.status FROM reminders r JOIN leads l ON l.id=r.lead_id WHERE r.user_id=? AND l.owner_id=? AND l.dnc=0 AND l.follow_up=r.due_at AND l.status NOT IN (\'SALE\',\'LOST\') ORDER BY r.due_at DESC LIMIT 200',u.id,u.id)))}
 if(p==='/api/reminders/read'&&m==='POST'){const b=await input(req);(await run('UPDATE reminders SET seen=1 WHERE id=? AND user_id=?',num(b.id),u.id));return json(res,200,{ok:true})}
 

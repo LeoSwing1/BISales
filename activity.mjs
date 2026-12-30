@@ -1,7 +1,7 @@
 // Activity details remain private. The feed returns only allowlisted metadata.
 const categories={
  access:['PROFILE_PREFERENCE_UPDATED','ONBOARDING_DISMISSED','LOGIN_SUCCESS','LOGIN_FAILED','LOGOUT_SUCCESS','PASSWORD_CHANGED','PASSWORD_RESET','ACCOUNT_CREATED','ACCOUNT_UPDATED','ACCOUNT_INVITATION_REQUESTED','TEAM_CREATED','REPORTING_LINE_REQUESTED','REPORTING_LINE_REVIEWED','TEAM_MESSAGE_POSTED'],
- customers:['LEAD_CREATED','LEAD_UPDATED','CUSTOMER_ENTRY_SAVED','CLIENT_DATA_BEFORE_EDIT','CLIENT_DATA_REVIEWED','CLIENT_RECORD_VIEWED','BULK_ASSIGNED','PROCUREMENT_CAPTURED','PROCUREMENT_REVIEWED'],
+ customers:['LEAD_CREATED','LEAD_UPDATED','CUSTOMER_ENTRY_SAVED','CLIENT_DATA_BEFORE_EDIT','CLIENT_DATA_REVIEWED','CLIENT_RECORD_VIEWED','BULK_ASSIGNED','PROCUREMENT_CAPTURED','PROCUREMENT_REVIEWED','LEAD_HANDOFF_REQUESTED','LEAD_HANDOFF_DECIDED'],
  conversations:['CALL_STARTED','CALL_DISPOSITION','RECORDING_UPLOADED','RECORDING_ACCESSED','PROVIDER_RECORDING_IMPORTED','TRANSCRIPTION_REQUESTED','AI_INSIGHT_REVIEWED','SPEAKER_REVIEWED'],
  quality:['SCORE_REVIEW_REQUESTED','SCORE_REVIEW_DECIDED','CALL_AUDITED','AUDIT_ASSIGNED','COACHING_ASSIGNED','COACHING_ACK','COACHING_CLOSE'],
  productivity:['DAILY_TARGET_UPDATED','MONTHLY_TARGET_UPDATED','AVAILABILITY_CHANGED','DAILY_SUBMITTED','INCENTIVE_APPROVED','WORKDAY_EXCEPTION_UPDATED','INCOMPLETE_CALL_ALERT','TARGET_REVIEWED','TARGET_ESCALATED'],
@@ -10,7 +10,7 @@ const categories={
  administration:['TAG_CATALOG_UPDATED','CAMPAIGN_CREATED','CAMPAIGN_UPDATED','CAMPAIGN_ASSIGNMENT'],
  navigation:['WORKSPACE_PAGE_OPENED']
 };
-const knownPages=new Set(['dashboard','workspace','entry','datasheet','teamspace','profile','workday','productivity','command','auditassign','workrules','tagcatalog','revenue','leads','procurement','campaigns','pipeline','calls','reminders','reports','coaching','commissions','allocation','audits','floor','team','email','integrations','notifications','loginactivity','settings','clientreviews','activity']);
+const knownPages=new Set(['dashboard','workspace','entry','datasheet','teamspace','profile','workday','productivity','command','auditassign','workrules','tagcatalog','revenue','leads','procurement','campaigns','pipeline','calls','reminders','reports','coaching','commissions','allocation','audits','floor','team','email','integrations','notifications','loginactivity','settings','clientreviews','activity','scores','importsheet','handoffs','tools','lead-detail','lead-tags','call-detail','productivity-detail','target-reviews','user-profile']);
 const parse=s=>{try{return JSON.parse(s||'{}')}catch{return {}}};
 export function activityAudit({q,one,run,check,num,now,databaseMode,event}){
  // Called by the central event writer. Capture the subject's team at write time
