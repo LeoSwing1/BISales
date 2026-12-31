@@ -1,3 +1,4 @@
+import {employeeOverview,summarizeTeams} from './employee-overview.mjs';
 import {workBoard} from './work-board.mjs';
 import {teamMessages} from './team-messages.mjs';
 import {incidentService} from './incidents.mjs';
@@ -120,6 +121,7 @@ let workerBusy=false;async function workerTick(){if(workerBusy)return;workerBusy
 async function startWorkers(){if(process.env.BI_WORKER_ENABLED==='false')return;(await run("INSERT INTO provider_sync(call_id,next_at) SELECT id,? FROM calls WHERE provider_sid IS NOT NULL AND (provider_status NOT IN ('completed','failed','busy','no-answer','canceled','cancelled') OR (record_consent=1 AND recording_name IS NULL)) ON CONFLICT(call_id) DO NOTHING",now()));if(process.env.BI_WORKER_ENABLED!=='false'){setInterval(workerTick,Math.max(1000,Number(process.env.BI_WORKER_INTERVAL_MS)||30000)).unref();setTimeout(workerTick,1000).unref()}}
 
 const push=pushService({q,one,run,tx,now,check,input,json,hash});
+const employees=employeeOverview({one,q,check});
 const prod=productivity({q,one,run,tx,now,check,str,num,high,event,input,json,hash,mail,databaseMode});
 const work=workBoard({q,one,run,tx,check,num,str,now,event,input,json});
 const messaging=teamMessages({q,one,run,tx,check,num,str,now,event,input,json});
@@ -222,16 +224,18 @@ if(p==='/api/profile-preferences'&&m==='POST'){
 if(p==='/api/me'&&m==='GET')return json(res,200,{...safeUser(u),exotel:!!exotelEnabled(),transcription:!!transcriptionEnabled(),...(u.role==='ADMIN'?{database:databaseMode,brevo:brevoConfigured()}:{}),can_send_email:brevoConfigured()});
 if(p==='/api/password'&&m==='POST'){const b=await input(req);check(pwOK(String(b.old||''),u.pass),'Incorrect current password');check(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,'Use 12–128 characters');await tx(async()=>{await run('UPDATE users SET pass=? WHERE id=?',pwHash(b.password),u.id);await run('DELETE FROM sessions WHERE user_id=?',u.id);await run('DELETE FROM push_subscriptions WHERE user_id=?',u.id);await run('DELETE FROM password_tokens WHERE user_id=?',u.id);await run("UPDATE email_outbox SET status='CANCELLED',updated_at=? WHERE user_id=? AND kind IN ('RESET','WELCOME') AND status='QUEUED'",now(),u.id);await event(u,'PASSWORD_CHANGED',null,null);await mail.queue(u.id,'SECURITY',randomBytes(16).toString('hex'),'Password changed','Your BI Sales password was changed. Contact your administrator if unexpected.')});res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
 // Daily targets are measured on distinct connected customers with completed dispositions, IST.
+const employeeMatch=p.match(/^\/api\/employee-profiles\/(\d+)$/);
+if(employeeMatch&&m==='GET')return json(res,200,await employees.get(u,Number(employeeMatch[1])));
 if(p==='/api/workday'&&m==='GET'){
  const day=new Date(Date.now()+19800000).toISOString().slice(0,10), from=new Date(day+'T00:00:00+05:30').toISOString(),to=new Date(Date.parse(from)+86400000).toISOString();
  const [where,args]=scope(u,'call','c');
- const people=u.role==='ASSOCIATE'?[{id:u.id,name:u.name}]:await q('SELECT id,name FROM users WHERE active=1 AND role=\'ASSOCIATE\''+(globalAccess(u)?'':' AND team_id=?')+' ORDER BY name',...(globalAccess(u)?[]:[u.team_id??-1]));
+ const people=await q("SELECT u.id,u.name,u.team_id,t.name team_name FROM users u LEFT JOIN teams t ON t.id=u.team_id WHERE u.role='ASSOCIATE' AND u.active=1"+(u.role==='ASSOCIATE'?' AND u.id=?':globalAccess(u)?'':' AND u.team_id=?')+' ORDER BY t.name,u.name',...(u.role==='ASSOCIATE'?[u.id]:globalAccess(u)?[]:[u.team_id??-1]));
  const rows=await q(`SELECT c.agent_id,c.lead_id,c.outcome,c.classification,c.id,c.ended_at,l.business,l.phone FROM calls c JOIN leads l ON l.id=c.lead_id WHERE ${where} AND c.phase='DONE' AND c.ended_at>=? AND c.ended_at<? ORDER BY c.ended_at DESC,c.id DESC`,...args,from,to);
  const targets=await q('SELECT agent_id,target FROM daily_targets');const exceptions=await q('SELECT agent_id FROM workday_exceptions WHERE day=?',day);
  const agents=people.map(a=>{const calls=rows.filter(r=>r.agent_id===a.id),connected=calls.filter(r=>r.outcome==='CONNECTED'),latest=new Map();for(const r of connected)if(!latest.has(r.lead_id))latest.set(r.lead_id,r);const classifications={};for(const r of latest.values())classifications[r.classification]=(classifications[r.classification]||0)+1;return {...a,excused:exceptions.some(x=>x.agent_id===a.id),target:targets.find(t=>t.agent_id===a.id)?.target??30,attempts:calls.length,connected:latest.size,connected_calls:connected.length,classifications};});
  const [leadWhere,leadArgs]=scope(u,'lead','l');const stageRows=await q(`SELECT l.status,count(*) n FROM leads l WHERE ${leadWhere} GROUP BY l.status`,...leadArgs);
  const active=await q(`SELECT c.id,c.agent_id,c.started_at,l.business,l.phone,u.name agent FROM calls c JOIN leads l ON l.id=c.lead_id JOIN users u ON u.id=c.agent_id WHERE ${where} AND c.phase='OPEN' ORDER BY c.started_at DESC LIMIT 50`,...args);
- return json(res,200,{day,agents,stages:Object.fromEntries(stageRows.map(r=>[r.status,r.n])),active,recent:(url.searchParams.get('classification')?rows.filter(r=>r.classification===url.searchParams.get('classification')).slice(0,200):rows.slice(0,50))});
+ return json(res,200,{day,agents,team_totals:summarizeTeams(agents),stages:Object.fromEntries(stageRows.map(r=>[r.status,r.n])),active,recent:(url.searchParams.get('classification')?rows.filter(r=>r.classification===url.searchParams.get('classification')).slice(0,200):rows.slice(0,50))});
 }
 if(p==='/api/daily-target'&&m==='POST'){check(high(u)||u.role==='TL','Manager or TL required',403);const b=await input(req),a=await one('SELECT id,team_id FROM users WHERE id=? AND active=1 AND role=\'ASSOCIATE\'',num(b.agent_id));check(a&&sameTeam(u,a.team_id),'Associate not found',404);check(Number.isInteger(b.target)&&b.target>=1&&b.target<=500,'Daily target must be 1–500');await tx(async()=>{await run('INSERT INTO daily_targets(agent_id,target,updated_by,updated_at) VALUES(?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET target=excluded.target,updated_by=excluded.updated_by,updated_at=excluded.updated_at',a.id,b.target,u.id,now());await run('UPDATE daily_workdays SET target=? WHERE agent_id=? AND day=?',b.target,a.id,new Date(Date.now()+19800000).toISOString().slice(0,10));await event(u,'DAILY_TARGET_UPDATED',null,null,{agent_id:a.id,target:b.target})});return json(res,200,{ok:true})}
 // Create or resolve a contact and open its manual call atomically; no separate lead form.
