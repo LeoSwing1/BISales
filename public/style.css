@@ -960,3 +960,39 @@ form[data-form="scorefilter"]{display:grid;grid-template-columns:repeat(auto-fit
 form[data-form="scorefilter"] label{max-width:none;min-width:0}
 form[data-form="scorefilter"] button{min-height:44px;justify-self:start}
 @media(max-width:480px){form[data-form="scorefilter"] button{justify-self:stretch}}
+
+/* Account actions stay together on desktop and mobile. */
+.account-control{position:relative;flex:none}
+.account-control>summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px;border:1px solid var(--rule-strong);border-radius:12px;color:var(--ink);background:var(--surface);cursor:pointer;list-style:none}
+.account-control>summary::-webkit-details-marker{display:none}
+.account-control>summary:focus-visible,.account-popover button:focus-visible,.mobile-nav button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.account-control .profile-initial{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:var(--accent-soft);color:var(--ink);font-weight:700}
+.account-name,.account-identity{display:grid;gap:2px;text-align:left}
+.account-name small,.account-identity small{color:var(--ink-soft);font-size:12px}
+.account-chevron{color:var(--ink-soft)}
+.account-popover{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:min(260px,calc(100vw - 24px));padding:8px;border:1px solid var(--rule-strong);border-radius:15px;background:var(--surface);color:var(--ink);box-shadow:0 12px 32px #20151e33}
+.account-identity{padding:10px 10px 12px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.account-popover button,.mobile-top-actions .account-popover button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:9px 10px;margin-top:3px;background:transparent;border:0;border-radius:8px;color:var(--ink);font-size:14px;text-align:left}
+.account-popover button:hover,.account-popover button[aria-pressed="true"]{background:var(--accent-soft)}
+.account-popover .account-signout{color:#a33b3b}
+[data-ui="floor"] .account-popover .account-signout,[data-ui="signal"] .account-popover .account-signout{color:#ffb3ad}
+/* Keep selected navigation readable on the dark bottom bar and light menus. */
+.mobile-nav button{color:#e3d5dc}
+.mobile-nav button.active,.mobile-nav button[aria-current="page"]{background:#694358;color:#fff7ee;box-shadow:inset 0 3px #dca579;font-weight:700}
+.workspace-menu .nav-link,.navigation-directory .nav-link,.workspace-menu .nav-section>summary,.navigation-directory .nav-section>summary{color:var(--ink)}
+.workspace-menu .nav-link.active,.navigation-directory .nav-link.active{background:var(--accent-soft);color:var(--ink);box-shadow:inset 3px 0 var(--accent)}
+@media(max-width:800px){
+ .mobile-top-actions{align-items:center;gap:5px}
+ .account-control>summary{padding:5px;gap:2px;min-width:44px;justify-content:center}
+ .account-control .account-name,.account-control .account-chevron{display:none}
+ .mobile-top-actions .account-popover button{min-width:0}
+}
+
+.team-targets{display:grid;gap:12px;margin:12px 0 20px}
+.team-targets h3{margin:0}
+.team-target-card{border:1px solid var(--rule);border-radius:12px;background:var(--surface-2);padding:16px;min-width:0}
+.team-target-card progress{width:100%;height:12px}
+.team-target-card small{color:var(--ink-soft)}
+.team-chat-panel{max-width:900px}
+.team-chat-history{max-height:55vh;min-height:180px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--rule);border-radius:12px;padding:12px;margin:14px 0;background:var(--surface-2)}
+.team-chat-history .entry p{white-space:pre-wrap;overflow-wrap:anywhere}

@@ -1,3 +1,4 @@
+import {inboxService} from './inbox.mjs';
 import {parseDelimited,workbookRows,readWorkbookZip} from './contact-import.mjs';
 
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
@@ -30,6 +31,7 @@ export async function workFile(name,data){
 }
 
 export function workBoard({q,one,run,tx,check,num,str,now,event,input,json}){
+ const inbox=inboxService({run},now);
  const supervisor=u=>['ADMIN','MANAGER','TL'].includes(u.role);
  function allowed(u,r){return u.role==='ADMIN'||(u.team_id!=null&&u.team_id===r.team_id&&(r.audience==='TEAM'||r.audience==='PERSONAL'&&(r.recipient_id===u.id||r.author_id===u.id||supervisor(u))||r.audience==='SUPERVISORS'&&supervisor(u)))}
  async function item(u,id){const r=await one('SELECT * FROM team_work_items WHERE id=?',id);check(r&&allowed(u,r),'Assignment not found',404);return r}
@@ -74,7 +76,11 @@ export function workBoard({q,one,run,tx,check,num,str,now,event,input,json}){
    if(m==='POST')check(u.role!=='AUDITOR','Read-only account',403);
    if(match[2]==='reply'&&m==='POST'){
     const b=await input(req),body=str(b.body,2000);check(body,'Enter a reply');
-    await run('INSERT INTO team_work_replies(item_id,user_id,body,created_at) VALUES(?,?,?,?)',r.id,u.id,body,now());
+    await tx(async()=>{
+     const reply=await run('INSERT INTO team_work_replies(item_id,user_id,body,created_at) VALUES(?,?,?,?)',r.id,u.id,body,now());
+     const author=await one('SELECT id,role,team_id,active FROM users WHERE id=?',r.author_id);
+     if(author?.active&&author.id!==u.id&&allowed(author,r))await inbox.send(author.id,'WORK_REPLY',reply.lastInsertRowid,'New reply to a work assignment');
+    });
     json(res,201,{ok:true});return true;
    }
    if(match[2]==='complete'&&m==='POST'){

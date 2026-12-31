@@ -147,3 +147,8 @@ CREATE TABLE IF NOT EXISTS team_work_completions(
  item_id INTEGER NOT NULL REFERENCES team_work_items(id),user_id INTEGER NOT NULL REFERENCES users(id),
  completed_at TEXT NOT NULL,PRIMARY KEY(item_id,user_id)
 );
+
+-- Stable keys make inbox delivery idempotent across retries and scheduled jobs.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS source_key TEXT;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS kind TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_source_key ON notifications(source_key);
